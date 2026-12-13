@@ -504,7 +504,7 @@ WORK_TYPES = {"Q7725634", "Q47461344", "Q8261", "Q571", "Q1279564", "Q49084"}  #
 EDITION_TYPE = "Q3331189"
 SKIP_TYPES = {"Q277759", "Q1667921", "Q13442814"}  # knižní série, románová série, vědecký článek
 
-WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type WHERE {
+WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type ?ol WHERE {
   VALUES ?a { %s }
   ?w wdt:P50 ?a ; wdt:P31 ?type .
   OPTIONAL { ?w rdfs:label ?cs FILTER(LANG(?cs)="cs") }
@@ -514,6 +514,7 @@ WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type WHERE {
   OPTIONAL { ?w wdt:P10386 ?dbk }
   OPTIONAL { ?w wdt:P212 ?isbn }
   OPTIONAL { ?w wdt:P577 ?d }
+  OPTIONAL { ?w wdt:P648 ?ol }
 } LIMIT 5000"""
 
 
@@ -541,10 +542,10 @@ def wd_group_works(rows, lang):
     items = {}
     for r in rows:
         it = items.setdefault(r["w"], {"id": r["w"], "a": r.get("a"), "types": set(), "cs": None, "en": None,
-                                       "orig": None, "orig_lang": None, "work": None, "dbk": None,
+                                       "orig": None, "orig_lang": None, "work": None, "dbk": None, "ol": None,
                                        "isbn": set(), "years": set()})
         it["types"].add(r.get("type"))
-        for k in ("cs", "en", "work", "dbk"):
+        for k in ("cs", "en", "work", "dbk", "ol"):
             if r.get(k) and not it[k]:
                 it[k] = r[k]
         if r.get("orig") and (not it["orig"] or r.get("orig_lang") != "cs"):
@@ -607,8 +608,55 @@ def wd_group_works(rows, lang):
             "year": min(years) if years else None, "first_pub": bool(work_years),
             "dbk": next((m["dbk"] for m in members if m["dbk"]), None),
             "isbn": cz_isbn[0][1] if cz_isbn else next((i for m in members for i in m["isbn"]), None),
+            "ol": next((m["ol"] for m in wk if m["ol"]), None) or next((m["ol"] for m in members if m["ol"]), None),
+            "a": members[0].get("a"),
         })
     return works
+
+
+def covers_for(isbn=None, ol=None):
+    """Kandidáti na obálku (prohlížeč zkouší postupně): české vydání podle ISBN, pak obálka díla z Open Library."""
+    out = []
+    if isbn:
+        out.append(f"https://covers.openlibrary.org/b/isbn/{isbn.replace('-', '')}-M.jpg?default=false")
+    if ol:
+        kind = "w" if ol.endswith("W") else "b"
+        out.append(f"https://covers.openlibrary.org/{kind}/olid/{ol}-M.jpg?default=false")
+    return out
+
+
+def wd_works_to_books(works, lang, author_names, notes=None, recent_untranslated=True):
+    this_year = date.today().year
+    out, hidden = [], 0
+    for w in works:
+        not_cs = False
+        if lang == "cs":
+            if w["in_cs"]:
+                title = w["cs"]
+            elif recent_untranslated and w["year"] and w["year"] >= this_year - 4 and w["first_pub"]:
+                title, not_cs = w["en"] or w["orig"], True  # novinka, česky (zatím) nevyšla
+            else:
+                hidden += 1
+                continue
+        elif lang == "en":
+            title = w["en"] or w["orig"] or w["cs"]
+        else:
+            title = w["cs"] or w["orig"] or w["en"]
+        if not title:
+            continue
+        cov = covers_for(w["isbn"], w["ol"])
+        out.append({
+            "id": "wd:" + w["qid"], "title": title,
+            "orig_title": w["orig"] if w["orig"] and title_key(w["orig"]) != title_key(title) else None,
+            "authors": [author_names.get(w.get("a"), "")] if author_names.get(w.get("a")) else [],
+            "year": w["year"], "first_pub": w["first_pub"], "pages": None, "description": "",
+            "cover": cov[0] if cov else None, "covers": cov,
+            "link": "https://www.wikidata.org/wiki/" + w["qid"], "isbn": w["isbn"], "dbk_id": w["dbk"],
+            "in_lang": (not not_cs) if lang == "cs" else None, "source": "Wikidata",
+        })
+    if hidden and notes is not None:
+        notes.append(f"Dalších {hidden} starších děl česky podle Wikidat nevyšlo, ty nezobrazuji.")
+    return out
 
 
 def wikidata_author_books(autor, lang, notes):
@@ -620,30 +668,94 @@ def wikidata_author_books(autor, lang, notes):
         return None
     best = Counter(r["a"] for r in rows).most_common(1)[0][0]  # autor s nejvíc díly
     works = wd_group_works([r for r in rows if r["a"] == best], lang)
-    out, hidden = [], 0
-    for w in works:
-        if lang == "cs":
-            if not w["in_cs"]:
-                hidden += 1
-                continue
-            title = w["cs"]
-        elif lang == "en":
-            title = w["en"] or w["orig"] or w["cs"]
-        else:
-            title = w["cs"] or w["orig"] or w["en"]
-        if not title:
+    return wd_works_to_books(works, lang, {best: autor}, notes)
+
+
+def wd_similar(autor, ans, notes):
+    """Podobný styl: autoři se stejným žánrem (a ideálně ze stejné země), jejich česky vydané knihy."""
+    lang = ans.get("jazyk", "cs")
+    qids = wd_author_ids(autor)
+    if not qids:
+        return None
+    me = qids[0]
+    ent = fetch_json("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(
+        {"action": "wbgetentities", "ids": me, "props": "claims|labels", "languages": "cs|en", "format": "json"}))
+    claims = ((ent.get("entities") or {}).get(me) or {}).get("claims") or {}
+    ids = lambda p: [c["mainsnak"]["datavalue"]["value"]["id"] for c in claims.get(p, [])
+                     if c.get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("id")]
+    genres, countries, langs = ids("P136"), ids("P27"), ids("P1412")
+    if not genres:
+        return None
+    jobs = "|".join(f"P106={q}" for q in WRITER_JOBS)
+    g = "|".join(f"P136={x}" for x in genres)
+    searches = []
+    if countries:
+        searches.append(f"haswbstatement:{g} haswbstatement:{jobs} haswbstatement:" + "|".join(f"P27={c}" for c in countries))
+    if langs:
+        searches.append(f"haswbstatement:{g} haswbstatement:{jobs} haswbstatement:" + "|".join(f"P1412={c}" for c in langs))
+    searches.append(f"haswbstatement:{g} haswbstatement:{jobs}")
+    cands = []
+    for sq in searches:
+        data = fetch_json("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(
+            {"action": "query", "generator": "search", "gsrsearch": sq, "gsrlimit": "15", "prop": "entityterms",
+             "wbetterms": "label", "wbetlanguage": "cs", "format": "json"}))
+        for p in sorted((data.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99)):
+            label = ((p.get("entityterms") or {}).get("label") or [None])[0]
+            if label and p["title"] != me and p["title"] not in [c[0] for c in cands]:
+                cands.append((p["title"], label))
+    if not cands:
+        return None
+    # pár autorů z čela seznamu + trocha náhody, ať „Ukaž jiné“ dává jiné knihy
+    top = cands[:6] + random.sample(cands[6:20], min(4, len(cands[6:20])))
+    rows = wd_rows([q for q, _ in top])
+    names = dict(top)
+    books = []
+    for q in names:
+        works = wd_group_works([r for r in rows if r.get("a") == q], lang)
+        books += wd_works_to_books(works, lang, names, None, recent_untranslated=False)
+    for b in books:
+        b["reasons"] = [f"podobné jako {autor}"]
+    return books
+
+
+def similar_list(ans):
+    autor, era = ans["autor"], ans.get("obdobi")
+    notes = []
+    try:
+        books = wd_similar(autor, ans, notes)
+    except SourceError as e:
+        notes.append(f"Wikidata teď nefungují ({e}).")
+        books = None
+    if not books:
+        return None
+    this_year = date.today().year
+    skip = set(ans.get("vynechat") or [])
+    books = [b for b in books if b["id"] not in skip and era_ok(b["year"], era, this_year)]
+    # z každého autora nejvýš jednu knihu, náhodně
+    random.shuffle(books)
+    picked, used = [], set()
+    for b in books:
+        a = tuple(b["authors"])
+        if a in used:
             continue
-        out.append({
-            "id": "wd:" + w["qid"], "title": title,
-            "orig_title": w["orig"] if w["orig"] and title_key(w["orig"]) != title_key(title) else None,
-            "authors": [autor], "year": w["year"], "first_pub": w["first_pub"], "pages": None, "description": "",
-            "cover": f"https://covers.openlibrary.org/b/isbn/{w['isbn'].replace('-', '')}-M.jpg?default=false" if w["isbn"] else None,
-            "link": "https://www.wikidata.org/wiki/" + w["qid"], "isbn": w["isbn"], "dbk_id": w["dbk"],
-            "in_lang": True if lang == "cs" else None, "source": "Wikidata",
-        })
-    if hidden:
-        notes.append(f"Dalších {hidden} děl česky podle Wikidat zatím nevyšlo, ty nezobrazuji.")
-    return out
+        used.add(a)
+        picked.append(b)
+        if len(picked) == 3:
+            break
+    out = []
+    for b in picked:
+        why = list(b.get("reasons") or [])
+        if b.get("year"):
+            why.append(f"poprvé vydáno {b['year']}" if b.get("first_pub") else f"česky vydáno {b['year']}")
+        if b.get("orig_title"):
+            why.append(f"originál: {b['orig_title']}")
+        out.append({"id": b["id"], "title": b["title"], "authors": b["authors"], "year": b["year"], "pages": None,
+                    "description": "", "cover": b.get("cover"), "covers": b.get("covers") or [], "link": b["link"],
+                    "source": "Wikidata", "reasons": why,
+                    "dbk_link": dbk_link(b["title"], b["authors"], b.get("isbn"), b.get("dbk_id"))})
+    if not out:
+        notes.append("Ve zvoleném období jsem podobné knihy nenašel.")
+    return {"books": out, "source": "Wikidata", "notes": notes, "candidates": len(books)}
 
 
 def author_list(ans):
@@ -657,12 +769,20 @@ def author_list(ans):
     if books:
         if GOOGLE_KEY:  # popisy a obálky z Google Books
             extra = {title_key(b["title"]): b for b in author_all_books(autor, lang, []) if b.get("source") == "Google Books"}
+            known = set()
             for b in books:
+                known.add(title_key(b["title"]))
                 g = extra.get(title_key(b["title"]))
                 if g:
-                    for f in ("description", "pages", "cover"):
-                        if g.get(f) and (f != "cover" or not b.get("cover")):
+                    for f in ("description", "pages"):
+                        if g.get(f):
                             b[f] = g[f]
+                    if g.get("cover"):
+                        b["covers"] = [g["cover"]] + (b.get("covers") or [])
+                        b["cover"] = g["cover"]
+            for tk, g in extra.items():  # české knihy, které Wikidata ještě nemají (novinky)
+                if tk not in known:
+                    books.append(dict(g, orig_title=None, in_lang=True, first_pub=False))
     else:
         books = author_all_books(autor, lang, notes)
     this_year = date.today().year
@@ -682,10 +802,11 @@ def author_list(ans):
         if b.get("orig_title"):
             why.append(f"originál: {b['orig_title']}")
         if jazyk and b.get("in_lang") is False:
-            why.append(f"originální název, {jazyk} jsem nenašel")
+            why.append(f"novinka, {jazyk} zatím nevyšla" if b.get("source") == "Wikidata" else f"originální název, {jazyk} jsem nenašel")
         out.append({
             "id": b["id"], "title": b["title"], "authors": b["authors"], "year": b["year"], "pages": b.get("pages"),
-            "description": (b.get("description") or "")[:700], "cover": b.get("cover"), "link": b.get("link"),
+            "description": (b.get("description") or "")[:700], "cover": b.get("cover"),
+            "covers": b.get("covers") or ([b["cover"]] if b.get("cover") else []), "link": b.get("link"),
             "source": b["source"], "reasons": why,
             "dbk_link": dbk_link(b["title"], [autor], b.get("isbn"), b.get("dbk_id")),
         })
@@ -762,6 +883,10 @@ def recommend(ans):
     jeho = bool(autor) and ans.get("autor_rezim") == "jeho"
     if jeho:
         return author_list(ans)
+    if autor:
+        res = similar_list(ans)
+        if res:
+            return res
     podobne = bool(autor) and not jeho
     books, used, notes, profile = [], None, [], None
     for name, search in SOURCES:

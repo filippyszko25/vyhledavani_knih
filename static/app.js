@@ -49,8 +49,14 @@
     data.books.forEach((b) => {
       shown.push(b.id);
       const card = el("article", "kniha");
-      if (b.cover) { const img = el("img"); img.src = b.cover; img.alt = ""; img.loading = "lazy"; img.onerror = () => img.replaceWith(el("div", "nocover")); card.append(img); }
-      else card.append(el("div", "nocover"));
+      const obalky = (b.covers && b.covers.length ? b.covers : [b.cover]).filter(Boolean);
+      if (obalky.length) {
+        const img = el("img"); let i = 0;
+        img.alt = ""; img.loading = "lazy";
+        img.onerror = () => { i++; if (i < obalky.length) img.src = obalky[i]; else img.replaceWith(el("div", "nocover")); };
+        img.src = obalky[0];
+        card.append(img);
+      } else card.append(el("div", "nocover"));
       const body = el("div");
       body.append(el("h3", "", b.title));
       body.append(el("div", "autor", [b.authors.join(", "), b.year].filter(Boolean).join(" · ")));
