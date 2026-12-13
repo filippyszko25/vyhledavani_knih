@@ -755,6 +755,19 @@ def similar_list(ans):
         picked.append(b)
         if len(picked) == 3:
             break
+    # k podobným přidej jednu z nejnovějších knih samotného autora (česky vydanou)
+    try:
+        own = wikidata_author_books(autor, ans.get("jazyk", "cs"), [], ans.get("autor_qid")) or []
+    except SourceError:
+        own = []
+    own = [b for b in own if b.get("in_lang") is not False and b["id"] not in skip
+           and era_ok(b["year"], era, this_year) and b.get("year")]
+    newest = sorted(own, key=lambda b: b["year"], reverse=True)[:3]
+    if newest:
+        b = dict(random.choice(newest))
+        b["authors"] = [autor]
+        b["reasons"] = [f"novější kniha od {autor}"]
+        picked.insert(0, b)
     out = []
     for b in picked:
         why = list(b.get("reasons") or [])

@@ -165,13 +165,16 @@ class TestKnihyOdAutora(Base):
 
 
 class TestPodobnyStyl(Base):
-    def test_tri_ruzni_autori_bez_nesba(self):
+    def test_tri_podobni_autori_a_jeho_novinka(self):
         for _ in range(5):
             r = self.rec(autor="Jo Nesbø", autor_vybran=True, autor_qid="Q202693")
             autori = [tuple(b["authors"]) for b in r["books"]]
-            self.assertEqual(len(r["books"]), 3)
-            self.assertEqual(len(set(autori)), 3)
-            self.assertNotIn(("Jo Nesbø",), autori)
+            self.assertEqual(len(r["books"]), 4)
+            self.assertEqual(len(set(autori)), 4)
+            # první je novější kniha od samotného autora, další tři od podobných autorů
+            self.assertEqual(autori[0], ("Jo Nesbø",))
+            self.assertGreaterEqual(r["books"][0]["year"], 2015)
+            self.assertIn("novější kniha od Jo Nesbø", r["books"][0]["reasons"])
             self.assertTrue(all(b["title"] != "Jen švédsky" for b in r["books"]))
 
 
