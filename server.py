@@ -159,14 +159,9 @@ def find_authors(query, limit=8, errors=None):
     except SourceError as e:
         errors.append(f"Open Library: {e}")
 
-    try:  # Wikidata zná i varianty jména bez diakritiky („nesbo“)
-        data = fetch_json("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(
-            {"action": "wbsearchentities", "search": query, "language": "cs", "uselang": "cs",
-             "type": "item", "limit": "10", "format": "json"}))
-        for d in data.get("search", []):
-            desc = fold(d.get("description", ""))
-            if d.get("label") and re.search(r"spisovatel|autor|basnik|prozaik|novelist|writer|author|poet|dramati", desc):
-                add(d["label"], None, d.get("description"), "Wikidata")
+    try:  # Wikidata – fulltext mezi spisovateli, umí i bez diakritiky („nesbo“ -> Jo Nesbø)
+        for qid, label, desc in wd_search_writers(query):
+            add(label, None, desc, "Wikidata")
     except SourceError as e:
         errors.append(f"Wikidata: {e}")
 
@@ -483,6 +478,26 @@ def author_all_books(autor, lang, notes):
     return list(found.values())
 
 
+WRITER_JOBS = ["Q36180", "Q6625963", "Q482980", "Q49757", "Q214917", "Q4853732", "Q18844224", "Q11774202"]
+
+
+def wd_search_writers(query):
+    """Fulltextové hledání ve Wikidatech jen mezi lidmi s povoláním spisovatel/romanopisec/autor/básník…"""
+    jobs = "|".join(f"P106={q}" for q in WRITER_JOBS)
+    data = fetch_json("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(
+        {"action": "query", "generator": "search", "gsrsearch": f"{query} haswbstatement:{jobs}",
+         "gsrlimit": "10", "prop": "entityterms", "wbetterms": "label|description",
+         "wbetlanguage": "cs", "format": "json"}))
+    pages = sorted((data.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+    out = []
+    for p in pages:
+        terms = p.get("entityterms") or {}
+        label = (terms.get("label") or [None])[0]
+        if label and p.get("title", "").startswith("Q"):
+            out.append((p["title"], label, (terms.get("description") or [""])[0]))
+    return out
+
+
 # --- Wikidata: české názvy děl -----------------------------------------------
 
 WORK_TYPES = {"Q7725634", "Q47461344", "Q8261", "Q571", "Q1279564", "Q49084"}  # literární dílo, psané dílo, román, kniha, sbírka povídek, povídka
@@ -503,10 +518,7 @@ WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type WHERE {
 
 
 def wd_author_ids(autor):
-    data = fetch_json("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(
-        {"action": "wbsearchentities", "search": autor, "language": "cs", "uselang": "cs",
-         "type": "item", "limit": "5", "format": "json"}))
-    return [s["id"] for s in data.get("search", []) if s.get("id", "").startswith("Q")]
+    return [qid for qid, _, _ in wd_search_writers(autor)][:5]
 
 
 def wd_rows(qids):
