@@ -394,9 +394,8 @@ def title_key(t):
 DBK_BASE = "https://www.databazeknih.cz"
 
 
-def dbk_query(title, authors):
-    last = (authors[0].split()[-1] if authors else "")
-    return f"{(title or '').split(':')[0]} {last}".strip()
+def dbk_surname(authors):
+    return (authors[0].split()[-1] if authors else "")
 
 
 def dbk_search_url(q):
@@ -406,37 +405,54 @@ def dbk_search_url(q):
 def dbk_link(title, authors, isbn=None, dbk_id=None):
     """Odkaz na Databázi knih. Zná-li Wikidata ID knihy (P10386), vede rovnou na ni.
     Jinak vede přes náš /api/dbk, který teprve po kliknutí jednou zeptá vyhledávání
-    Databáze knih a přesměruje na první nalezenou knihu (výsledek si pamatuje)."""
+    Databáze knih a přesměruje na knihu, u které sedí název i autor (výsledek si pamatuje)."""
     if dbk_id:
         return f"{DBK_BASE}/knihy/dilo-{urllib.parse.quote(str(dbk_id))}"
-    return "/api/dbk?q=" + urllib.parse.quote_plus(dbk_query(title, authors))
+    return "/api/dbk?" + urllib.parse.urlencode({"t": (title or "").split(":")[0].strip(), "a": dbk_surname(authors)})
 
 
-_dbk_cache = {}          # dotaz -> adresa knihy (jen úspěchy)
+_dbk_cache = {}          # (název, příjmení) -> adresa knihy (jen úspěchy)
 _dbk_lock = threading.Lock()
 _dbk_last = [0.0]
-DBK_BOOK_RE = re.compile(r'href="(?:https?://www\.databazeknih\.cz)?(/(?:knihy|prehled-knihy)/[a-z0-9][a-z0-9-]*-\d+)/?"')
+DBK_BOOK_RE = re.compile(r'href="(?:https?://www\.databazeknih\.cz)?(/(?:knihy|prehled-knihy)/([a-z0-9][a-z0-9-]*?)-(\d+))/?"')
 
 
 def slugify(t):
     return re.sub(r"[^a-z0-9]+", "-", fold(t)).strip("-")
 
 
-def dbk_pick(html, q):
-    """Z HTML výsledků vyhledávání vybere odkaz na knihu; přednost má ta, jejíž adresa začíná názvem."""
-    paths = []
-    for m in DBK_BOOK_RE.finditer(html):
-        if m.group(1) not in paths:
-            paths.append(m.group(1))
-    if not paths:
-        return None
-    words = slugify(q).split("-")
-    for n in range(len(words), 0, -1):  # název bez příjmení autora (to je poslední slovo)
-        pref = "-".join(words[:n])
-        for pth in paths:
-            if pth.split("/")[2].startswith(pref + "-"):
-                return DBK_BASE + pth
-    return DBK_BASE + paths[0]
+def page_text(html):
+    return " " + re.sub(r"[^a-z0-9]+", " ", fold(re.sub(r"<[^>]+>", " ", html))) + " "
+
+
+def dbk_candidates(html, title, surname):
+    """Výsledky hledání: každá kniha s úsekem HTML až po další knihu.
+    Vrací [{path, slug, autor_ok, nazev_ok}]."""
+    hits = [(m.start(), m.group(1), m.group(2)) for m in DBK_BOOK_RE.finditer(html)]
+    out, seen = [], set()
+    want_slug, want_sur = slugify(title), " " + slugify(surname).replace("-", " ") + " "
+    for i, (pos, path, slug) in enumerate(hits):
+        if path in seen:
+            continue
+        seen.add(path)
+        end = next((p for p, pa, _ in hits[i + 1:] if pa != path), len(html))
+        block = page_text(html[pos:min(end, pos + 2500)])
+        out.append({"path": path, "slug": slug,
+                    "autor_ok": bool(surname) and want_sur in block,
+                    "nazev_ok": slug == want_slug,
+                    "nazev_zacatek": slug.startswith(want_slug + "-"),
+                    "text": block.strip()[:160]})
+    return out
+
+
+def dbk_pick(html, title, surname):
+    """Jen kniha, u které sedí autor; přednost má přesný název. Jinak None (→ obyčejné hledání)."""
+    cands = dbk_candidates(html, title, surname)
+    for key in ("nazev_ok", "nazev_zacatek"):
+        for c in cands:
+            if c["autor_ok"] and c[key]:
+                return DBK_BASE + c["path"]
+    return None
 
 
 def dbk_fetch(url):
@@ -445,30 +461,38 @@ def dbk_fetch(url):
         return resp.geturl(), resp.read(2_000_000).decode("utf-8", "replace")
 
 
-def dbk_resolve(q):
-    """Adresa knihy v Databázi knih pro dotaz „název příjmení“, nebo None.
-    Jen jeden dotaz na kliknutí, nejvýš jeden za sekundu, výsledek v paměti."""
-    q = q.strip()[:150]
-    if not q:
+def dbk_resolve(title, surname, info=None):
+    """Adresa knihy v Databázi knih, nebo None.
+    Jen jeden dotaz na kliknutí, nejvýš jeden za sekundu, úspěch v paměti."""
+    title, surname = title.strip()[:120], surname.strip()[:60]
+    if not title or not surname:
         return None
+    key = (fold(title), fold(surname))
     with _dbk_lock:
-        if q in _dbk_cache:
-            return _dbk_cache[q]
+        if key in _dbk_cache and info is None:
+            return _dbk_cache[key]
         wait = _dbk_last[0] + 1.0 - time.time()
         if wait > 0:
             time.sleep(wait)
         _dbk_last[0] = time.time()
     try:
-        final, html = dbk_fetch(dbk_search_url(q))
-    except Exception:  # noqa: BLE001 – nevadí, otevře se obyčejné hledání
+        final, html = dbk_fetch(dbk_search_url(f"{title} {surname}"))
+    except Exception as e:  # noqa: BLE001 – nevadí, otevře se obyčejné hledání
+        if info is not None:
+            info["chyba"] = str(e)[:200]
         return None
     m = re.match(r"https?://www\.databazeknih\.cz(/(?:knihy|prehled-knihy)/[a-z0-9-]+-\d+)", final)
-    url = DBK_BASE + m.group(1) if m else dbk_pick(html, q)
+    if m:  # vyhledávání rovnou přesměrovalo na knihu – ověřit autora na její stránce
+        url = DBK_BASE + m.group(1) if (" " + slugify(surname).replace("-", " ") + " ") in page_text(html) else None
+    else:
+        url = dbk_pick(html, title, surname)
+    if info is not None:
+        info.update({"adresa": final, "kandidati": dbk_candidates(html, title, surname)[:15]})
     if url:
         with _dbk_lock:
             if len(_dbk_cache) > 5000:
                 _dbk_cache.clear()
-            _dbk_cache[q] = url
+            _dbk_cache[key] = url
     return url
 
 
@@ -1188,8 +1212,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.log_error("Chyba hledání autora: %r", e)
                 return self._json(500, {"error": "Hledání autora selhalo."})
         if path == "/api/dbk":
-            q = (urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q") or [""])[0][:150]
-            url = dbk_resolve(q) or dbk_search_url(q)
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            t, a = (qs.get("t") or [""])[0][:120], (qs.get("a") or [""])[0][:60]
+            if not t and qs.get("q"):  # starší odkazy „název příjmení“
+                parts = qs["q"][0][:150].rsplit(" ", 1)
+                t, a = parts[0], (parts[1] if len(parts) > 1 else "")
+            if qs.get("info"):  # kontrola: co by se vybralo (nepřesměrovává)
+                info = {}
+                info["vybrano"] = dbk_resolve(t, a, info)
+                return self._json(200, info)
+            url = dbk_resolve(t, a) or dbk_search_url(f"{t} {a}".strip())
             self.send_response(302)
             self.send_header("Location", url)
             self.send_header("Content-Length", "0")

@@ -148,8 +148,8 @@ class TestKnihyOdAutora(Base):
         for t in ("Flaggermusmannen", "Kakerlakkene", "Rødstrupe"):
             self.assertNotIn(t, tituly)
         self.assertEqual(tituly[0], "Netopýr")  # podle roku
-        self.assertTrue(all(b["dbk_link"].startswith(("https://www.databazeknih.cz/", "/api/dbk?q=")) for b in r["books"]))
-        self.assertIn("/api/dbk?q=Netop%C3%BDr+Nesb%C3%B8", [b["dbk_link"] for b in r["books"]])
+        self.assertTrue(all(b["dbk_link"].startswith(("https://www.databazeknih.cz/", "/api/dbk?t=")) for b in r["books"]))
+        self.assertIn("/api/dbk?t=Netop%C3%BDr&a=Nesb%C3%B8", [b["dbk_link"] for b in r["books"]])
 
     def test_nesbo_bez_qid_jmenem(self):
         r = self.rec(autor="Jo Nesbø", autor_vybran=True, autor_rezim="jeho")
@@ -268,10 +268,13 @@ class TestHttp(Base):
             srv.shutdown()
 
 
-DBK_HTML = """<a href="/autori/jo-nesbo-1234">Jo Nesbø</a>
-<a href="https://www.databazeknih.cz/knihy/harry-hole-netopyr-1111">x</a>
-<a href="/prehled-knihy/netopyr-12345">Netopýr</a>
-<a href="/knihy/netopyr-12345">Netopýr</a>"""
+DBK_HTML = """<div><a href="/autori/jo-nesbo-1234">Jo Nesbø</a></div>
+<p><a href="/prehled-knihy/snehulak-misa-555"><img></a> <a href="/prehled-knihy/snehulak-misa-555">Sněhulák Míša</a>
+<span>2015, Hana Petráková</span></p>
+<p><a href="https://www.databazeknih.cz/knihy/levhart-777">Levhart</a> <span>1964, Victor Stafford Reid</span></p>
+<p><a href="/prehled-knihy/snehulak-62049">Sněhulák</a> <span>2008, Jo Nesbø</span></p>
+<p><a href="/knihy/levhart-888">Levhart</a> <span>2010, Jo Nesbø</span></p>
+<p><a href="/knihy/netopyr-harry-hole-1-999">Netopýr (Harry Hole 1)</a> <span>1997, Jo Nesbø</span></p>"""
 
 
 class TestDatabazeKnih(unittest.TestCase):
@@ -291,28 +294,37 @@ class TestDatabazeKnih(unittest.TestCase):
             return final or url, html
         server.dbk_fetch = f
 
-    def test_vybere_knihu_podle_nazvu(self):
-        self.assertEqual(server.dbk_pick(DBK_HTML, "Netopýr Nesbø"), "https://www.databazeknih.cz/prehled-knihy/netopyr-12345")
-        self.assertEqual(server.dbk_pick("<a href='/x'>", "Netopýr Nesbø"), None)
-        self.assertEqual(server.dbk_pick('<a href="/knihy/neco-jineho-9">', "Netopýr Nesbø"),
-                         "https://www.databazeknih.cz/knihy/neco-jineho-9")
+    def test_jen_kniha_spravneho_autora(self):
+        B = "https://www.databazeknih.cz"
+        self.assertEqual(server.dbk_pick(DBK_HTML, "Sněhulák", "Nesbø"), B + "/prehled-knihy/snehulak-62049")
+        self.assertEqual(server.dbk_pick(DBK_HTML, "Levhart", "Nesbø"), B + "/knihy/levhart-888")
+        self.assertEqual(server.dbk_pick(DBK_HTML, "Levhart", "Nesbo"), B + "/knihy/levhart-888")
+        self.assertEqual(server.dbk_pick(DBK_HTML, "Netopýr", "Nesbø"), B + "/knihy/netopyr-harry-hole-1-999")
+        self.assertIsNone(server.dbk_pick(DBK_HTML, "Krakatit", "Čapek"))      # autor nikde → hledání
+        self.assertIsNone(server.dbk_pick(DBK_HTML, "Žízeň", "Nesbø"))          # název nesedí → hledání
+        self.assertIsNone(server.dbk_pick("<a href='/x'>", "Netopýr", "Nesbø"))
+
+    def test_odkaz_z_vysledku(self):
+        self.assertEqual(server.dbk_link("Sněhulák: román", ["Jo Nesbø"]), "/api/dbk?t=Sn%C4%9Bhul%C3%A1k&a=Nesb%C3%B8")
 
     def test_jeden_dotaz_a_pamet(self):
         self.fake()
-        u1 = server.dbk_resolve("Netopýr Nesbø")
-        u2 = server.dbk_resolve("Netopýr Nesbø")
+        u1 = server.dbk_resolve("Sněhulák", "Nesbø")
+        u2 = server.dbk_resolve("Sněhulák", "Nesbø")
         self.assertEqual(u1, u2)
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(self.calls[0].startswith("https://www.databazeknih.cz/search?q="))
 
     def test_presmerovani_rovnou_na_knihu(self):
-        self.fake(final="https://www.databazeknih.cz/prehled-knihy/krakatit-77", html="")
-        self.assertEqual(server.dbk_resolve("Krakatit Čapek"), "https://www.databazeknih.cz/prehled-knihy/krakatit-77")
+        self.fake(final="https://www.databazeknih.cz/prehled-knihy/krakatit-77", html="<h1>Krakatit</h1> Karel Čapek")
+        self.assertEqual(server.dbk_resolve("Krakatit", "Čapek"), "https://www.databazeknih.cz/prehled-knihy/krakatit-77")
+        self.fake(final="https://www.databazeknih.cz/prehled-knihy/krakatit-78", html="<h1>Krakatit</h1> Někdo Jiný")
+        self.assertIsNone(server.dbk_resolve("Krakatit", "Novák"))
 
     def test_chyba_nepamatovat(self):
         self.fake(fail=True)
-        self.assertIsNone(server.dbk_resolve("Netopýr Nesbø"))
-        self.assertNotIn("Netopýr Nesbø", server._dbk_cache)
+        self.assertIsNone(server.dbk_resolve("Sněhulák", "Nesbø"))
+        self.assertEqual(server._dbk_cache, {})
 
     def test_endpoint_presmeruje(self):
         srv = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
@@ -326,14 +338,15 @@ class TestDatabazeKnih(unittest.TestCase):
         opener = urllib.request.build_opener(NoRedirect)
         try:
             self.fake()
-            with self.assertRaises(urllib.error.HTTPError) as e:
-                opener.open(base + "/api/dbk?q=Netop%C3%BDr+Nesb%C3%B8")
-            self.assertEqual(e.exception.code, 302)
-            self.assertEqual(e.exception.headers["Location"], "https://www.databazeknih.cz/prehled-knihy/netopyr-12345")
-            self.fake(fail=True)
-            with self.assertRaises(urllib.error.HTTPError) as e:
-                opener.open(base + "/api/dbk?q=Nic+Nikdo")
-            self.assertEqual(e.exception.headers["Location"], "https://www.databazeknih.cz/search?q=Nic+Nikdo")
+            for q, cil in (("t=Sn%C4%9Bhul%C3%A1k&a=Nesb%C3%B8", "https://www.databazeknih.cz/prehled-knihy/snehulak-62049"),
+                           ("q=Levhart+Nesb%C3%B8", "https://www.databazeknih.cz/knihy/levhart-888"),
+                           ("t=Krakatit&a=%C4%8Capek", "https://www.databazeknih.cz/search?q=Krakatit+%C4%8Capek")):
+                with self.assertRaises(urllib.error.HTTPError) as e:
+                    opener.open(base + "/api/dbk?" + q)
+                self.assertEqual(e.exception.code, 302)
+                self.assertEqual(e.exception.headers["Location"], cil)
+            info = json.load(urllib.request.urlopen(base + "/api/dbk?t=Levhart&a=Nesb%C3%B8&info=1"))
+            self.assertEqual(info["vybrano"], "https://www.databazeknih.cz/knihy/levhart-888")
         finally:
             srv.shutdown()
 
