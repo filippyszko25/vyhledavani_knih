@@ -49,7 +49,7 @@
     data.books.forEach((b) => {
       shown.push(b.id);
       const card = el("article", "kniha");
-      if (b.cover) { const img = el("img"); img.src = b.cover; img.alt = ""; img.loading = "lazy"; card.append(img); }
+      if (b.cover) { const img = el("img"); img.src = b.cover; img.alt = ""; img.loading = "lazy"; img.onerror = () => img.replaceWith(el("div", "nocover")); card.append(img); }
       else card.append(el("div", "nocover"));
       const body = el("div");
       body.append(el("h3", "", b.title));

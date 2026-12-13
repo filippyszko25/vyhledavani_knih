@@ -69,9 +69,14 @@ Bez klíče Google Books neodpovídá vůbec (sdílený limit pro dotazy bez kl�
   a hledá jiné knihy s podobnými tématy. Je to přibližné – „styl“ v pravém smyslu z databáze nevyčteme.
 
 ## Odkaz na Databázi knih
-Odkaz „Otevřít na Databázi knih“ vede přes DuckDuckGo (`!ducky site:databazeknih.cz název autor`),
-které tvůj prohlížeč rovnou přesměruje na stránku knihy. Server Databázi knih nikdy nestahuje.
-Výjimečně může skončit na jiném vydání nebo jiné knize se stejným názvem.
+Databázi knih server nikdy nestahuje, takže ID knihy zná jen z Wikidat (vlastnost P10386).
+Když tam je, vede „Otevřít na Databázi knih“ přímo na stránku knihy, jinak na vyhledávání
+v Databázi knih podle českého názvu a autora.
+
+## Odkud jsou české názvy
+- **Knihy od autora**: z Wikidat (otevřená data, CC0) – díla, jejich české názvy, originální názvy,
+  roky a česká vydání (ISBN). Díla, která česky nevyšla, se při volbě češtiny skryjí.
+- **Doporučení**: Google Books (s klíčem), záloha Open Library jen s českými vydáními.
 
 ## Proč ne přímo Databáze knih
 databazeknih.cz nemá veřejné API a podmínky užití automatické stahování nepovolují;
