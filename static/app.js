@@ -4,6 +4,7 @@
   const list = document.getElementById("knihy");
   const zdroj = document.getElementById("zdroj");
   const KEY = "kniha.vynechat";
+  const vstup = form.querySelector("[name=autor]");
   let shown = [];
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
@@ -24,7 +25,7 @@
   });
 
   function answers() {
-    const a = { klicove_slovo: form.klicove_slovo.value, autor: form.autor.value, autor_vybran: autorVybran };
+    const a = { klicove_slovo: form.querySelector("[name=klicove_slovo]").value, autor: vstup.value, autor_vybran: autorVybran };
     form.querySelectorAll(".chips").forEach((g) => {
       const on = [...g.querySelectorAll(".on")].map((b) => b.dataset.v);
       a[g.dataset.name] = g.dataset.multi ? on : on[0] || "";
@@ -91,7 +92,7 @@
   }
 
   // --- Našeptávač autorů ---
-  const vstup = form.autor;
+  
   const nabidka = document.getElementById("naseptavac");
   const vybranInfo = document.getElementById("autor-vybran");
   let autorVybran = false, polozky = [], aktivni = -1, casovac = null, posledni = "";

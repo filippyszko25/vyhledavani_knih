@@ -201,7 +201,12 @@ def build_specs(ans, profile=None):
     autor = ans.get("autor", "").strip()
     specs = []
     if autor and ans.get("autor_rezim") == "jeho":
+        # jen knihy toho autora: celé jméno i samotné příjmení (kvůli různým zápisům)
+        last = autor.split()[-1]
         specs.append({"gb": f'{kw} inauthor:"{autor}"'.strip(), "ol": f'{kw} author:"{autor}"'.strip(), "genre": None, "via": "autor"})
+        if last != autor:
+            specs.append({"gb": f"{kw} inauthor:{last}".strip(), "ol": None, "genre": None, "via": "autor"})
+        return specs
     for g in ans.get("zanry") or []:
         for i, q in enumerate(GENRES[g]["gb"]):
             specs.append({"gb": f"{kw} {q}".strip(),
@@ -211,7 +216,9 @@ def build_specs(ans, profile=None):
         for subj in profile["subjects"][:3]:
             specs.append({"gb": f'{kw} subject:"{subj}"'.strip(), "ol": f'{kw} subject:"{subj}"'.strip(), "genre": None, "via": "styl"})
     if not specs:
-        specs.append({"gb": kw or "subject:fiction", "ol": kw or "subject:fiction", "genre": None, "via": None})
+        # žádný žánr ani téma -> široké hledání napříč beletrií
+        for q in ([kw] if kw else ["subject:fiction", "román", "subject:thriller", "subject:fantasy"]):
+            specs.append({"gb": q, "ol": q if q.startswith("subject:") or kw else None, "genre": None, "via": None})
     return specs[:9]
 
 
@@ -406,7 +413,8 @@ def recommend(ans):
         cands = find_authors(autor, limit=1)
         if cands and cands[0]["name"] != autor and name_matches(cands[0]["name"], autor):
             autor = ans["autor"] = cands[0]["name"]
-    podobne = bool(autor) and ans.get("autor_rezim") != "jeho"
+    jeho = bool(autor) and ans.get("autor_rezim") == "jeho"
+    podobne = bool(autor) and not jeho
     books, used, notes, profile = [], None, [], None
     for name, search in SOURCES:
         try:
@@ -414,31 +422,46 @@ def recommend(ans):
                 profile = author_profile(autor, lang, search)
                 if not profile:
                     notes.append(f"Autora „{autor}“ jsem v {name} nenašel, hledám bez něj.")
-            books = search(build_specs(ans, profile), lang, era)
+            specs = build_specs(ans, profile)
+            # u autora necháme rok až na filtr níž, ať Google neřadí podle novosti cizí knihy
+            books = search(specs, lang, None if jeho else era)
+            if jeho:
+                books = [b for b in books if by_author(b, autor)]
+                if not books and lang in ("cs", "en"):
+                    books = [b for b in search(specs, "jedno") if by_author(b, autor)]
+                    if books:
+                        notes.append(f"V požadovaném jazyce od autora nic není, ukazuji jiné jazyky.")
         except SourceError as e:
             notes.append(f"{name} teď nefunguje ({e}).")
             continue
         if books:
             used = name
             break
-        notes.append(f"{name} nic nenašel.")
+        notes.append(f"{name} nic nenašel." if not jeho else f"{name} nemá od autora „{autor}“ žádné knihy.")
 
     this_year = date.today().year
     skip = set(ans.get("vynechat") or [])
-    seen, uniq, dropped_era = set(), [], 0
-    for b in books:
-        key = (norm(b["title"]), tuple(norm(a) for a in b["authors"][:1]))
-        if b["id"] in skip or key in seen:
-            continue
-        if podobne and by_author(b, autor):
-            continue  # chceme podobné autory, ne jeho samotného
-        if b.get("via") == "autor" and not by_author(b, autor):
-            continue
-        if not era_ok(b["year"], era, this_year):
-            dropped_era += 1
-            continue
-        seen.add(key)
-        uniq.append(b)
+
+    def vyber(ignore_era):
+        seen, out, dropped = set(), [], 0
+        for b in books:
+            key = (fold(b["title"]), tuple(fold(a) for a in b["authors"][:1]))
+            if b["id"] in skip or key in seen:
+                continue
+            if podobne and by_author(b, autor):
+                continue  # chceme podobné autory, ne jeho samotného
+            if not ignore_era and not era_ok(b["year"], era, this_year):
+                dropped += 1
+                continue
+            seen.add(key)
+            out.append(b)
+        return out, dropped
+
+    uniq, dropped_era = vyber(False)
+    if jeho and not uniq and dropped_era:
+        uniq, _ = vyber(True)
+        notes.append(f"Od autora „{autor}“ nic ve zvoleném období není, ukazuji jeho ostatní knihy.")
+        dropped_era = 0
 
     scored = []
     for b in uniq:
