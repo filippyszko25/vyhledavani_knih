@@ -28,7 +28,7 @@ KONTAKT = os.environ.get("KNIHA_KONTAKT", "").strip()
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 CACHE_TTL = 24 * 3600
 # Wikidata a Open Library chtějí v User-Agentu kontakt (e-mail nebo web), jinak dotazy omezují (HTTP 429/403).
-USER_AGENT = "kniha-doporucovac/1.0 (" + (KONTAKT or "osobni projekt; nastav KNIHA_KONTAKT") + ")"
+USER_AGENT = "kniha-doporucovac/1.0 (" + (KONTAKT or "https://github.com/filippyszko25/vyhledavani_knih") + ")"
 
 # --- Dotazník: žánry, nálady ------------------------------------------------
 
@@ -69,7 +69,7 @@ class SourceError(Exception):
     pass
 
 
-def fetch_json(url):
+def fetch_json(url, timeout=12):
     now = time.time()
     with _cache_lock:
         hit = _cache.get(url)
@@ -77,7 +77,7 @@ def fetch_json(url):
             return hit[1]
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise SourceError(f"HTTP {e.code}") from e
@@ -523,7 +523,7 @@ def wd_author_ids(autor):
 
 def wd_rows(qids):
     q = WD_QUERY % " ".join("wd:" + x for x in qids)
-    data = fetch_json("https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"format": "json", "query": q}))
+    data = fetch_json("https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"format": "json", "query": q}), timeout=45)
     out = []
     for b in data.get("results", {}).get("bindings", []):
         r = {}
@@ -615,7 +615,7 @@ def wikidata_author_books(autor, lang, notes):
     qids = wd_author_ids(autor)
     if not qids:
         return None
-    rows = wd_rows(qids[:5])
+    rows = wd_rows(qids[:2])
     if not rows:
         return None
     best = Counter(r["a"] for r in rows).most_common(1)[0][0]  # autor s nejvíc díly
@@ -831,7 +831,7 @@ def diagnostika():
         "Wikidata SPARQL": "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote("SELECT ?x WHERE { wd:Q155855 rdfs:label ?x } LIMIT 1"),
         "Google Books": "https://www.googleapis.com/books/v1/volumes?q=capek&maxResults=1" + (f"&key={GOOGLE_KEY}" if GOOGLE_KEY else ""),
     }
-    out = {"google_klic": bool(GOOGLE_KEY), "kontakt_v_user_agentu": bool(KONTAKT)}
+    out = {"google_klic": bool(GOOGLE_KEY), "user_agent": USER_AGENT}
     for name, url in tests.items():
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
         try:
@@ -933,8 +933,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
-    if not KONTAKT:
-        print("POZOR: chybí KNIHA_KONTAKT (e-mail nebo web). Wikidata bez kontaktu dotazy omezují (HTTP 429).")
     if not GOOGLE_KEY:
         print("POZOR: chybí GOOGLE_BOOKS_API_KEY. Google Books bez klíče neodpovídá, české názvy a popisy nebudou (viz README).")
     print(f"Doporučovač knih běží na http://{HOST}:{PORT}  (Google API klíč: {'ano' if GOOGLE_KEY else 'ne'})")
