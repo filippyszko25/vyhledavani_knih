@@ -27,7 +27,8 @@ GOOGLE_KEY = os.environ.get("GOOGLE_BOOKS_API_KEY", "").strip()
 KONTAKT = os.environ.get("KNIHA_KONTAKT", "").strip()
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 CACHE_TTL = 24 * 3600
-USER_AGENT = "kniha-doporucovac/1.0" + (f" ({KONTAKT})" if KONTAKT else "")
+# Wikidata a Open Library chtějí v User-Agentu kontakt (e-mail nebo web), jinak dotazy omezují (HTTP 429/403).
+USER_AGENT = "kniha-doporucovac/1.0 (" + (KONTAKT or "osobni projekt; nastav KNIHA_KONTAKT") + ")"
 
 # --- Dotazník: žánry, nálady ------------------------------------------------
 
@@ -137,9 +138,10 @@ def name_matches(name, query):
     return all(t in f for t in fold(query).split())
 
 
-def find_authors(query, limit=8):
-    """Našeptávač autorů: Open Library (umí i „nesbo“ -> Jo Nesbø) + jména z Google Books."""
+def find_authors(query, limit=8, errors=None):
+    """Našeptávač autorů: Open Library + Wikidata (umí i „nesbo“ -> Jo Nesbø) + jména z Google Books."""
     found = {}
+    errors = [] if errors is None else errors
 
     def add(name, works=None, top=None, src=""):
         key = fold(name)
@@ -154,8 +156,19 @@ def find_authors(query, limit=8):
         for d in docs:
             if d.get("name") and (d.get("work_count") or 0) > 0:
                 add(d["name"], d.get("work_count"), d.get("top_work"), "Open Library")
-    except SourceError:
-        pass
+    except SourceError as e:
+        errors.append(f"Open Library: {e}")
+
+    try:  # Wikidata zná i varianty jména bez diakritiky („nesbo“)
+        data = fetch_json("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(
+            {"action": "wbsearchentities", "search": query, "language": "cs", "uselang": "cs",
+             "type": "item", "limit": "10", "format": "json"}))
+        for d in data.get("search", []):
+            desc = fold(d.get("description", ""))
+            if d.get("label") and re.search(r"spisovatel|autor|basnik|prozaik|novelist|writer|author|poet|dramati", desc):
+                add(d["label"], None, d.get("description"), "Wikidata")
+    except SourceError as e:
+        errors.append(f"Wikidata: {e}")
 
     counts = Counter()
     for q in (f"inauthor:{query}", query):
@@ -166,8 +179,9 @@ def find_authors(query, limit=8):
             params["key"] = GOOGLE_KEY
         try:
             data = fetch_json("https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(params))
-        except SourceError:
-            continue
+        except SourceError as e:
+            errors.append(f"Google Books: {e}")
+            break
         for it in data.get("items", []) or []:
             for a in (it.get("volumeInfo", {}).get("authors") or []):
                 if name_matches(a, query):
@@ -797,6 +811,27 @@ def recommend(ans):
         notes.append("Podle zvoleného období toho moc nezbylo, zkus ubrat jiné podmínky.")
     return {"books": [b for _, b in scored[:3]], "source": used, "notes": notes, "candidates": len(uniq)}
 
+def diagnostika():
+    """Zkusí jeden dotaz na každý zdroj (bez cache) – pro hledání chyb v síti/klíči."""
+    tests = {
+        "Open Library": "https://openlibrary.org/search/authors.json?q=capek&limit=1",
+        "Wikidata": "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=capek&language=cs&limit=1&format=json",
+        "Wikidata SPARQL": "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote("SELECT ?x WHERE { wd:Q155855 rdfs:label ?x } LIMIT 1"),
+        "Google Books": "https://www.googleapis.com/books/v1/volumes?q=capek&maxResults=1" + (f"&key={GOOGLE_KEY}" if GOOGLE_KEY else ""),
+    }
+    out = {"google_klic": bool(GOOGLE_KEY), "kontakt_v_user_agentu": bool(KONTAKT)}
+    for name, url in tests.items():
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                out[name] = f"OK ({resp.status})"
+        except urllib.error.HTTPError as e:
+            out[name] = f"chyba HTTP {e.code}"
+        except Exception as e:  # noqa: BLE001
+            out[name] = f"chyba: {e}"
+    return out
+
+
 # --- HTTP server --------------------------------------------------------------
 
 MIME = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
@@ -844,12 +879,19 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/health":
             return self._json(200, {"ok": True})
+        if path == "/api/diagnostika":
+            return self._json(200, diagnostika())
         if path == "/api/autori":
             q = (urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q") or [""])[0].strip()[:60]
             if len(q) < 2:
                 return self._json(200, {"authors": []})
             try:
-                return self._json(200, {"authors": find_authors(q)})
+                errs = []
+                found = find_authors(q, errors=errs)
+                out = {"authors": found}
+                if not found and len(errs) >= 2:
+                    out["error"] = "Databáze autorů teď neodpovídají (" + "; ".join(errs) + ")."
+                return self._json(200, out)
             except Exception as e:  # noqa: BLE001
                 self.log_error("Chyba hledání autora: %r", e)
                 return self._json(500, {"error": "Hledání autora selhalo."})
@@ -879,6 +921,8 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    if not KONTAKT:
+        print("POZOR: chybí KNIHA_KONTAKT (e-mail nebo web). Wikidata bez kontaktu dotazy omezují (HTTP 429).")
     if not GOOGLE_KEY:
         print("POZOR: chybí GOOGLE_BOOKS_API_KEY. Google Books bez klíče neodpovídá, české názvy a popisy nebudou (viz README).")
     print(f"Doporučovač knih běží na http://{HOST}:{PORT}  (Google API klíč: {'ano' if GOOGLE_KEY else 'ne'})")

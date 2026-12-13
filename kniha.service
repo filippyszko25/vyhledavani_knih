@@ -9,6 +9,8 @@ WorkingDirectory=/home/pi/kniha
 ExecStart=/usr/bin/python3 /home/pi/kniha/server.py
 Environment=KNIHA_HOST=127.0.0.1
 Environment=KNIHA_PORT=8080
+# Kontakt pro Wikidata/Open Library (e-mail nebo web, třeba adresa repozitáře) – bez něj Wikidata vrací HTTP 429:
+Environment=KNIHA_KONTAKT=sem-dej-email-nebo-web
 # Volitelné – vlastní klíč Google Books API (viz README):
 #Environment=GOOGLE_BOOKS_API_KEY=sem-vloz-klic
 Restart=on-failure

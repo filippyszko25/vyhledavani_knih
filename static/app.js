@@ -138,7 +138,7 @@
       const r = await fetch("api/autori?q=" + encodeURIComponent(q));
       const data = await r.json();
       if (q !== posledni) return; // mezitím se psalo dál
-      ukaz(data.authors || [], "Žádného autora jsem nenašel.");
+      ukaz(data.authors || [], data.error || "Žádného autora jsem nenašel.");
     } catch { if (q === posledni) ukaz([], "Hledání se nepovedlo."); }
   }
   vstup.addEventListener("input", () => {

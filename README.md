@@ -52,13 +52,17 @@ Bez klíče Google Books neodpovídá vůbec (sdílený limit pro dotazy bez kl�
 4. Do `kniha.service` odkomentuj řádek `GOOGLE_BOOKS_API_KEY=...`, vlož klíč a
    `sudo systemctl daemon-reload && sudo systemctl restart kniha`
 
+## Když něco nefunguje
+Otevři `http://kniha.mojelan.cz/api/diagnostika` – ukáže, jestli se server dostane na Open Library,
+Wikidata a Google Books, a jestli je nastavený klíč a kontakt.
+
 ## Nastavení (proměnné prostředí)
 | Proměnná | Výchozí | Význam |
 |---|---|---|
 | `KNIHA_HOST` | `127.0.0.1` | adresa, na které server poslouchá (`0.0.0.0` = celá síť) |
 | `KNIHA_PORT` | `8080` | port |
 | `GOOGLE_BOOKS_API_KEY` | – | klíč Google Books API |
-| `KNIHA_KONTAKT` | – | e‑mail do hlavičky pro Open Library (prosí o něj) |
+| `KNIHA_KONTAKT` | – | **nutné**: e‑mail nebo web do hlavičky User-Agent; Wikidata bez něj dotazy odmítají (HTTP 429) |
 
 ## Poznámky k doporučování
 - **Období** je tvrdý filtr: knihy mimo zvolené roky ani knihy bez roku se nenabídnou.
