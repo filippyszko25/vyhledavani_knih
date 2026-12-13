@@ -24,7 +24,7 @@
   });
 
   function answers() {
-    const a = { klicove_slovo: form.klicove_slovo.value, autor: form.autor.value };
+    const a = { klicove_slovo: form.klicove_slovo.value, autor: form.autor.value, autor_vybran: autorVybran };
     form.querySelectorAll(".chips").forEach((g) => {
       const on = [...g.querySelectorAll(".on")].map((b) => b.dataset.v);
       a[g.dataset.name] = g.dataset.multi ? on : on[0] || "";
@@ -89,6 +89,68 @@
       out.scrollIntoView({ behavior: "smooth" });
     }
   }
+
+  // --- Našeptávač autorů ---
+  const vstup = form.autor;
+  const nabidka = document.getElementById("naseptavac");
+  const vybranInfo = document.getElementById("autor-vybran");
+  let autorVybran = false, polozky = [], aktivni = -1, casovac = null, posledni = "";
+
+  function zavri() { nabidka.hidden = true; vstup.setAttribute("aria-expanded", "false"); aktivni = -1; }
+  function zvyrazni(i) {
+    aktivni = i;
+    [...nabidka.children].forEach((li, j) => li.classList.toggle("aktivni", j === i));
+  }
+  function vyber(a) {
+    vstup.value = a.name;
+    autorVybran = true;
+    vybranInfo.textContent = "Vybráno: " + a.name + (a.top_work ? " (např. " + a.top_work + ")" : "");
+    vybranInfo.hidden = false;
+    zavri();
+  }
+  function ukaz(seznam, text) {
+    nabidka.replaceChildren();
+    polozky = seznam;
+    seznam.forEach((a, i) => {
+      const li = el("li", "", a.name);
+      li.setAttribute("role", "option");
+      const info = [a.works ? a.works + " děl" : "", a.top_work || ""].filter(Boolean).join(" · ");
+      if (info) li.append(el("small", "", info));
+      li.addEventListener("mousedown", (e) => { e.preventDefault(); vyber(a); });
+      li.addEventListener("mousemove", () => zvyrazni(i));
+      nabidka.append(li);
+    });
+    if (!seznam.length && text) nabidka.append(el("li", "info", text));
+    nabidka.hidden = !nabidka.children.length;
+    vstup.setAttribute("aria-expanded", String(!nabidka.hidden));
+    aktivni = -1;
+  }
+  async function hledej(q) {
+    posledni = q;
+    ukaz([], "Hledám…");
+    try {
+      const r = await fetch("api/autori?q=" + encodeURIComponent(q));
+      const data = await r.json();
+      if (q !== posledni) return; // mezitím se psalo dál
+      ukaz(data.authors || [], "Žádného autora jsem nenašel.");
+    } catch { if (q === posledni) ukaz([], "Hledání se nepovedlo."); }
+  }
+  vstup.addEventListener("input", () => {
+    autorVybran = false;
+    vybranInfo.hidden = true;
+    clearTimeout(casovac);
+    const q = vstup.value.trim();
+    if (q.length < 3) { posledni = ""; return zavri(); }
+    casovac = setTimeout(() => hledej(q), 300);
+  });
+  vstup.addEventListener("keydown", (e) => {
+    if (nabidka.hidden) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); zvyrazni(Math.min(aktivni + 1, polozky.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); zvyrazni(Math.max(aktivni - 1, 0)); }
+    else if (e.key === "Enter" && polozky.length) { e.preventDefault(); vyber(polozky[Math.max(aktivni, 0)]); }
+    else if (e.key === "Escape") zavri();
+  });
+  vstup.addEventListener("blur", () => setTimeout(zavri, 150));
 
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(true); });
   document.getElementById("dalsi").onclick = () => ask(false);

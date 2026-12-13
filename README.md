@@ -1,7 +1,7 @@
 # Co si přečíst? – doporučovač knih
 
 Webová stránka, která se zeptá na 7 otázek (žánr, nálada, délka, stáří knihy, jazyk, téma,
-oblíbený autor – buď jeho knihy, nebo podobný styl)
+oblíbený autor – s našeptávačem, buď jeho knihy, nebo podobný styl)
 a doporučí 3 knihy. Data bere z **Google Books API** (dobré pokrytí českých knih),
 a když Google nefunguje, z **Open Library**. U každé knihy je odkaz „Hledat na Databázi knih“.
 
@@ -62,6 +62,8 @@ Bez klíče Google povoluje jen omezený počet dotazů. S klíčem je limit 1 0
 ## Poznámky k doporučování
 - **Období** je tvrdý filtr: knihy mimo zvolené roky ani knihy bez roku se nenabídnou.
   Google Books ale uvádí rok konkrétního vydání, takže nové vydání staré klasiky může projít jako „novinka“.
+- **Našeptávač autorů** hledá v Open Library a Google Books a nevadí mu chybějící diakritika
+  („nesbo“ najde Jo Nesbø). I bez výběru ze seznamu se ručně napsané jméno zkusí dohledat.
 - **Podobný styl autora**: server si stáhne knihy autora, vezme jejich kategorie a typická slova z popisů
   a hledá jiné knihy s podobnými tématy. Je to přibližné – „styl“ v pravém smyslu z databáze nevyčteme.
 

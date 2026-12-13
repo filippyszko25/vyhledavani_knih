@@ -11,6 +11,7 @@ import random
 import re
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -112,13 +113,70 @@ def norm(s):
     return re.sub(r"\s+", " ", (s or "").strip().lower())
 
 
+SPECIAL = str.maketrans({"ø": "o", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "æ": "ae", "œ": "oe", "ß": "ss", "ı": "i"})
+
+
+def fold(s):
+    """Malá písmena bez diakritiky: „Jo Nesbø“ -> „jo nesbo“, „Čapek“ -> „capek“."""
+    s = norm(s).translate(SPECIAL)
+    s = unicodedata.normalize("NFKD", s)
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
 def by_author(book, autor):
-    """Je kniha od daného autora? Stačí shoda příjmení (posledního slova)."""
-    parts = norm(autor).split()
+    """Je kniha od daného autora? Stačí shoda příjmení (posledního slova), bez ohledu na diakritiku."""
+    parts = fold(autor).split()
     if not parts:
         return False
     last = parts[-1]
-    return any(last in norm(a).split() for a in book["authors"])
+    return any(last in fold(a).replace(".", " ").split() for a in book["authors"])
+
+
+def name_matches(name, query):
+    f = fold(name)
+    return all(t in f for t in fold(query).split())
+
+
+def find_authors(query, limit=8):
+    """Našeptávač autorů: Open Library (umí i „nesbo“ -> Jo Nesbø) + jména z Google Books."""
+    found = {}
+
+    def add(name, works=None, top=None, src=""):
+        key = fold(name)
+        if key and key not in found:
+            found[key] = {"name": name, "works": works, "top_work": top, "source": src, "match": name_matches(name, query)}
+        elif key and works and not found[key].get("works"):
+            found[key]["works"] = works
+
+    try:
+        data = fetch_json("https://openlibrary.org/search/authors.json?" + urllib.parse.urlencode({"q": query, "limit": "15"}))
+        docs = sorted(data.get("docs", []), key=lambda d: -(d.get("work_count") or 0))
+        for d in docs:
+            if d.get("name") and (d.get("work_count") or 0) > 0:
+                add(d["name"], d.get("work_count"), d.get("top_work"), "Open Library")
+    except SourceError:
+        pass
+
+    counts = Counter()
+    for q in (f"inauthor:{query}", query):
+        if sum(1 for a in found.values() if a["match"]) >= 3:
+            break
+        params = {"q": q, "printType": "books", "maxResults": "40"}
+        if GOOGLE_KEY:
+            params["key"] = GOOGLE_KEY
+        try:
+            data = fetch_json("https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(params))
+        except SourceError:
+            continue
+        for it in data.get("items", []) or []:
+            for a in (it.get("volumeInfo", {}).get("authors") or []):
+                if name_matches(a, query):
+                    counts[a] += 1
+    for a, n in counts.most_common():
+        add(a, None, None, "Google Books")
+
+    res = sorted(found.values(), key=lambda a: (not a["match"], -(a["works"] or 0)))
+    return [{k: v for k, v in a.items() if k != "match"} for a in res[:limit]]
 
 
 STOP = set("""který která které kteří jejich jeho její když také další mezi proto protože tento tato toto
@@ -343,6 +401,11 @@ def score(book, ans, profile):
 
 def recommend(ans):
     lang, era, autor = ans.get("jazyk", "cs"), ans.get("obdobi"), ans.get("autor", "")
+    if autor and not ans.get("autor_vybran"):
+        # napsané ručně (třeba „nesbo“) -> zkusíme najít skutečné jméno
+        cands = find_authors(autor, limit=1)
+        if cands and cands[0]["name"] != autor and name_matches(cands[0]["name"], autor):
+            autor = ans["autor"] = cands[0]["name"]
     podobne = bool(autor) and ans.get("autor_rezim") != "jeho"
     books, used, notes, profile = [], None, [], None
     for name, search in SOURCES:
@@ -369,6 +432,8 @@ def recommend(ans):
             continue
         if podobne and by_author(b, autor):
             continue  # chceme podobné autory, ne jeho samotného
+        if b.get("via") == "autor" and not by_author(b, autor):
+            continue
         if not era_ok(b["year"], era, this_year):
             dropped_era += 1
             continue
@@ -411,6 +476,7 @@ def clean_answers(raw):
         "klicove_slovo": s("klicove_slovo"),
         "autor": s("autor"),
         "autor_rezim": s("autor_rezim", {"podobne", "jeho"}) or "podobne",
+        "autor_vybran": raw.get("autor_vybran") is True,
         "vynechat": [str(x)[:100] for x in vyn][:300],
     }
 
@@ -433,6 +499,15 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/health":
             return self._json(200, {"ok": True})
+        if path == "/api/autori":
+            q = (urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q") or [""])[0].strip()[:60]
+            if len(q) < 2:
+                return self._json(200, {"authors": []})
+            try:
+                return self._json(200, {"authors": find_authors(q)})
+            except Exception as e:  # noqa: BLE001
+                self.log_error("Chyba hledání autora: %r", e)
+                return self._json(500, {"error": "Hledání autora selhalo."})
         if path == "/":
             path = "/index.html"
         target = (STATIC_DIR / path.lstrip("/")).resolve()

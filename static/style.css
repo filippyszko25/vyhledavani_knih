@@ -36,3 +36,10 @@ input[type=text] { width: 100%; font: inherit; padding: 10px 12px; border: 1px s
 footer { margin-top: 56px; color: var(--muted); font-size: .85rem; display: flex; gap: 12px; flex-wrap: wrap; }
 footer a { color: inherit; }
 @media (max-width: 520px) { .kniha { flex-direction: column; } }
+.naseptavac-box { position: relative; }
+#naseptavac { position: absolute; left: 0; right: 0; top: 100%; z-index: 10; list-style: none; margin: 4px 0 0; padding: 4px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); max-height: 320px; overflow: auto; }
+#naseptavac li { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+#naseptavac li.aktivni, #naseptavac li:hover { background: var(--bg); }
+#naseptavac li small { color: var(--muted); font-family: system-ui, sans-serif; display: block; font-size: .8rem; }
+#naseptavac li.info { color: var(--muted); cursor: default; }

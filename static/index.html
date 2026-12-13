@@ -81,7 +81,12 @@
 
     <fieldset>
       <legend>7. Máš oblíbeného autora? <span class="hint">(nepovinné)</span></legend>
-      <input type="text" name="autor" maxlength="80" placeholder="Např. Terry Pratchett, Agatha Christie, Michal Viewegh">
+      <div class="naseptavac-box">
+        <input type="text" name="autor" maxlength="80" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="naseptavac"
+               placeholder="Začni psát jméno, např. nesbo, pratchett, capek">
+        <ul id="naseptavac" role="listbox" hidden></ul>
+      </div>
+      <p id="autor-vybran" class="hint" hidden></p>
       <div class="chips" data-name="autor_rezim" style="margin-top:10px">
         <button type="button" data-v="podobne" class="on">Najdi něco v podobném stylu</button>
         <button type="button" data-v="jeho">Chci knihy přímo od něj</button>
