@@ -24,7 +24,7 @@
   });
 
   function answers() {
-    const a = { klicove_slovo: form.klicove_slovo.value };
+    const a = { klicove_slovo: form.klicove_slovo.value, autor: form.autor.value };
     form.querySelectorAll(".chips").forEach((g) => {
       const on = [...g.querySelectorAll(".on")].map((b) => b.dataset.v);
       a[g.dataset.name] = g.dataset.multi ? on : on[0] || "";

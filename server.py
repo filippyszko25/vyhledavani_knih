@@ -14,6 +14,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -92,47 +93,93 @@ def parse_year(s):
     return int(m.group(1)) if m else None
 
 
+def era_ok(year, era, this_year):
+    """Tvrdý filtr podle roku vydání. Kniha bez roku neprojde."""
+    if not era or era == "jedno":
+        return True
+    if not year:
+        return False
+    if era == "novinka":
+        return year >= this_year - 5
+    if era == "moderni":
+        return year >= 2000
+    if era == "starsi":
+        return year < 2000
+    return True
+
+
+def norm(s):
+    return re.sub(r"\s+", " ", (s or "").strip().lower())
+
+
+def by_author(book, autor):
+    """Je kniha od daného autora? Stačí shoda příjmení (posledního slova)."""
+    parts = norm(autor).split()
+    if not parts:
+        return False
+    last = parts[-1]
+    return any(last in norm(a).split() for a in book["authors"])
+
+
+STOP = set("""který která které kteří jejich jeho její když také další mezi proto protože tento tato toto
+které jsou bude byla bylo byli této tohoto kniha knihy knize román románu příběh příběhu autor autora
+autorka života světa svého svou svým nebo ještě však již velmi kterou jako jenom pouze about which their
+there would could after before book books novel story author these those where while other into from with
+have been this that what when your will them than then more most only also first years""".split())
+
+GENERIC_CATS = {"fiction", "general", "literary collections", "juvenile fiction", "young adult fiction",
+                "foreign language study", "literary criticism", "czech fiction", "fiction in czech"}
+
+
+def words(text):
+    return {w for w in re.findall(r"[^\W\d_]{5,}", text.lower()) if w not in STOP}
+
+
+# --- Dotazy na zdroje ---------------------------------------------------------
+
+def build_specs(ans, profile=None):
+    """Seznam dotazů. gb = dotaz pro Google Books, ol = pro Open Library."""
+    kw = ans.get("klicove_slovo", "").strip()
+    autor = ans.get("autor", "").strip()
+    specs = []
+    if autor and ans.get("autor_rezim") == "jeho":
+        specs.append({"gb": f'{kw} inauthor:"{autor}"'.strip(), "ol": f'{kw} author:"{autor}"'.strip(), "genre": None, "via": "autor"})
+    for g in ans.get("zanry") or []:
+        for i, q in enumerate(GENRES[g]["gb"]):
+            specs.append({"gb": f"{kw} {q}".strip(),
+                          "ol": f"{kw} subject:{GENRES[g]['ol']}".strip() if i == 0 else None,
+                          "genre": g, "via": None})
+    if profile:
+        for subj in profile["subjects"][:3]:
+            specs.append({"gb": f'{kw} subject:"{subj}"'.strip(), "ol": f'{kw} subject:"{subj}"'.strip(), "genre": None, "via": "styl"})
+    if not specs:
+        specs.append({"gb": kw or "subject:fiction", "ol": kw or "subject:fiction", "genre": None, "via": None})
+    return specs[:9]
+
+
 # --- Google Books -------------------------------------------------------------
 
-def google_queries(ans):
-    kw = ans.get("klicove_slovo", "").strip()
-    qs = []
-    for g in ans.get("zanry") or [None]:
-        if g in GENRES:
-            for q in GENRES[g]["gb"]:
-                qs.append(((kw + " " + q).strip(), g))
-        elif kw:
-            qs.append((kw, None))
-    if not qs:
-        qs.append(("subject:fiction", None))
-    return qs[:8]
+def google_search(specs, lang, era=None):
+    order = "newest" if era == "novinka" else "relevance"
+    results, errors = [], []
 
-
-def google_search(ans):
-    lang = ans.get("jazyk", "cs")
-    results = []
-
-    def one(item):
-        q, genre = item
-        params = {"q": q, "printType": "books", "maxResults": "40", "orderBy": "relevance"}
+    def one(spec):
+        params = {"q": spec["gb"], "printType": "books", "maxResults": "40", "orderBy": order}
         if lang in ("cs", "en"):
             params["langRestrict"] = lang
         if GOOGLE_KEY:
             params["key"] = GOOGLE_KEY
-        url = "https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(params)
-        return genre, fetch_json(url)
+        return spec, fetch_json("https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(params))
 
-    errors = []
     with ThreadPoolExecutor(max_workers=4) as ex:
-        futures = [ex.submit(one, it) for it in google_queries(ans)]
-        for f in futures:
+        for f in [ex.submit(one, s) for s in specs if s.get("gb")]:
             try:
-                genre, data = f.result()
+                spec, data = f.result()
             except SourceError as e:
                 errors.append(str(e))
                 continue
             for it in data.get("items", []) or []:
-                b = google_to_book(it, genre)
+                b = google_to_book(it, spec)
                 if b:
                     results.append(b)
     if not results and errors:
@@ -140,7 +187,7 @@ def google_search(ans):
     return results
 
 
-def google_to_book(it, genre):
+def google_to_book(it, spec):
     v = it.get("volumeInfo", {})
     title = v.get("title")
     if not title:
@@ -161,7 +208,8 @@ def google_to_book(it, genre):
         "ratings_count": v.get("ratingsCount") or 0,
         "cover": img.replace("http://", "https://") if img else None,
         "link": v.get("infoLink") or v.get("canonicalVolumeLink"),
-        "genre": genre,
+        "genre": spec.get("genre"),
+        "via": spec.get("via"),
         "source": "Google Books",
     }
 
@@ -169,18 +217,19 @@ def google_to_book(it, genre):
 # --- Open Library (záloha) ----------------------------------------------------
 
 OL_FIELDS = "key,title,author_name,first_publish_year,number_of_pages_median,cover_i,subject,ratings_average,ratings_count,language"
+OL_ERA = {"novinka": lambda y: f"first_publish_year:[{y - 5} TO *]",
+          "moderni": lambda y: "first_publish_year:[2000 TO *]",
+          "starsi": lambda y: "first_publish_year:[* TO 1999]"}
 
 
-def openlib_search(ans):
-    lang = {"cs": "cze", "en": "eng"}.get(ans.get("jazyk", "cs"))
-    kw = ans.get("klicove_slovo", "").strip()
-    genres = [g for g in ans.get("zanry") or [] if g in GENRES] or [None]
+def openlib_search(specs, lang, era=None):
+    lang3 = {"cs": "cze", "en": "eng"}.get(lang)
+    era_q = OL_ERA[era](date.today().year) if era in OL_ERA else ""
     results, errors = [], []
-    for g in genres[:4]:
-        q = " ".join(x for x in [kw, f"subject:{GENRES[g]['ol']}" if g else ""] if x) or "subject:fiction"
-        params = {"q": q, "fields": OL_FIELDS, "limit": "40"}
-        if lang:
-            params["language"] = lang
+    for spec in [s for s in specs if s.get("ol")][:5]:
+        params = {"q": f"{spec['ol']} {era_q}".strip(), "fields": OL_FIELDS, "limit": "40"}
+        if lang3:
+            params["language"] = lang3
         try:
             data = fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(params))
         except SourceError as e:
@@ -197,12 +246,13 @@ def openlib_search(ans):
                 "pages": d.get("number_of_pages_median"),
                 "description": "",
                 "categories": (d.get("subject") or [])[:15],
-                "language": lang,
+                "language": lang3,
                 "rating": d.get("ratings_average"),
                 "ratings_count": d.get("ratings_count") or 0,
                 "cover": f"https://covers.openlibrary.org/b/id/{d['cover_i']}-M.jpg" if d.get("cover_i") else None,
                 "link": "https://openlibrary.org" + d["key"] if d.get("key") else None,
-                "genre": g,
+                "genre": spec.get("genre"),
+                "via": spec.get("via"),
                 "source": "Open Library",
             })
     if not results and errors:
@@ -210,15 +260,49 @@ def openlib_search(ans):
     return results
 
 
+SOURCES = [("Google Books", google_search), ("Open Library", openlib_search)]
+
+
+def author_profile(autor, lang, search):
+    """Z knih oblíbeného autora vytáhne jeho témata (kategorie) a typická slova z popisů."""
+    spec = [{"gb": f'inauthor:"{autor}"', "ol": f'author:"{autor}"', "genre": None, "via": None}]
+    books = [b for b in search(spec, lang) if by_author(b, autor)]
+    if not books and lang in ("cs", "en"):
+        books = [b for b in search(spec, "jedno") if by_author(b, autor)]
+    if not books:
+        return None
+    cats, wc = Counter(), Counter()
+    for b in books:
+        for c in b["categories"]:
+            for part in c.split(" / "):
+                if norm(part) not in GENERIC_CATS:
+                    cats[part.strip()] += 1
+        wc.update(words(b["title"] + " " + b["description"]))
+    return {"subjects": [c for c, _ in cats.most_common(3)],
+            "words": {w for w, n in wc.most_common(40) if n >= 2} or {w for w, _ in wc.most_common(25)},
+            "name": books[0]["authors"][0] if books[0]["authors"] else autor,
+            "count": len(books)}
+
+
 # --- Hodnocení a výběr --------------------------------------------------------
 
-def score(book, ans, this_year):
+def score(book, ans, profile):
     s, why = 0.0, []
     text = (book["title"] + " " + book["description"] + " " + " ".join(book["categories"])).lower()
 
+    if book.get("via") == "autor":
+        s += 4
+        why.append(f"od autora {ans['autor']}")
     if book.get("genre"):
         s += 3
         why.append(f"žánr {GENRES[book['genre']]['label']}")
+
+    if profile:
+        overlap = len(words(text) & profile["words"])
+        bonus = min(overlap, 4) * 0.75 + (1.5 if book.get("via") == "styl" else 0)
+        s += bonus
+        if bonus >= 1.5:
+            why.append(f"podobné jako {profile['name']}")
 
     mood = ans.get("nalada")
     if mood in MOODS:
@@ -235,20 +319,16 @@ def score(book, ans, this_year):
         else:
             s -= 2
 
-    era, y = ans.get("obdobi"), book["year"]
-    if era and era != "jedno" and y:
-        ok = (era == "novinka" and y >= this_year - 5) or (era == "moderni" and y >= 2000) or (era == "starsi" and y < 1990)
-        s += 2 if ok else -1
-        if ok:
-            why.append(f"vydáno {y}")
+    if ans.get("obdobi") not in ("", "jedno") and book["year"]:
+        why.append(f"vydáno {book['year']}")
 
     kw = ans.get("klicove_slovo", "").strip().lower()
     if kw and any(w in text for w in kw.split() if len(w) > 2):
         s += 2
         why.append(f"téma „{ans['klicove_slovo'].strip()}“")
 
-    want_lang = ans.get("jazyk")
-    if want_lang in ("cs", "en") and book.get("language") and book["language"] != want_lang and book["language"] != {"cs": "cze", "en": "eng"}[want_lang]:
+    want = ans.get("jazyk")
+    if want in ("cs", "en") and book.get("language") and book["language"] not in (want, {"cs": "cze", "en": "eng"}[want]):
         s -= 5
 
     if book["description"]:
@@ -262,11 +342,16 @@ def score(book, ans, this_year):
 
 
 def recommend(ans):
-    sources = [("Google Books", google_search), ("Open Library", openlib_search)]
-    books, used, notes = [], None, []
-    for name, fn in sources:
+    lang, era, autor = ans.get("jazyk", "cs"), ans.get("obdobi"), ans.get("autor", "")
+    podobne = bool(autor) and ans.get("autor_rezim") != "jeho"
+    books, used, notes, profile = [], None, [], None
+    for name, search in SOURCES:
         try:
-            books = fn(ans)
+            if podobne:
+                profile = author_profile(autor, lang, search)
+                if not profile:
+                    notes.append(f"Autora „{autor}“ jsem v {name} nenašel, hledám bez něj.")
+            books = search(build_specs(ans, profile), lang, era)
         except SourceError as e:
             notes.append(f"{name} teď nefunguje ({e}).")
             continue
@@ -275,25 +360,32 @@ def recommend(ans):
             break
         notes.append(f"{name} nic nenašel.")
 
+    this_year = date.today().year
     skip = set(ans.get("vynechat") or [])
-    seen, uniq = set(), []
+    seen, uniq, dropped_era = set(), [], 0
     for b in books:
-        key = (b["title"].lower(), tuple(a.lower() for a in b["authors"][:1]))
+        key = (norm(b["title"]), tuple(norm(a) for a in b["authors"][:1]))
         if b["id"] in skip or key in seen:
+            continue
+        if podobne and by_author(b, autor):
+            continue  # chceme podobné autory, ne jeho samotného
+        if not era_ok(b["year"], era, this_year):
+            dropped_era += 1
             continue
         seen.add(key)
         uniq.append(b)
 
-    this_year = date.today().year
     scored = []
     for b in uniq:
-        sc, why = score(b, ans, this_year)
+        sc, why = score(b, ans, profile)
         b = dict(b, reasons=why, description=b["description"][:700])
+        b.pop("via", None)
         b["dbk_link"] = "https://www.databazeknih.cz/search?q=" + urllib.parse.quote(b["title"])
         scored.append((sc, b))
     scored.sort(key=lambda x: x[0], reverse=True)
+    if len(scored) < 3 and dropped_era:
+        notes.append("Podle zvoleného období toho moc nezbylo, zkus ubrat jiné podmínky.")
     return {"books": [b for _, b in scored[:3]], "source": used, "notes": notes, "candidates": len(uniq)}
-
 
 # --- HTTP server --------------------------------------------------------------
 
@@ -317,6 +409,8 @@ def clean_answers(raw):
         "obdobi": s("obdobi", {"novinka", "moderni", "starsi", "jedno"}),
         "jazyk": s("jazyk", {"cs", "en", "jedno"}) or "cs",
         "klicove_slovo": s("klicove_slovo"),
+        "autor": s("autor"),
+        "autor_rezim": s("autor_rezim", {"podobne", "jeho"}) or "podobne",
         "vynechat": [str(x)[:100] for x in vyn][:300],
     }
 

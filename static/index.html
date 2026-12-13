@@ -79,6 +79,15 @@
       <input type="text" name="klicove_slovo" maxlength="80" placeholder="Téma nebo klíčové slovo">
     </fieldset>
 
+    <fieldset>
+      <legend>7. Máš oblíbeného autora? <span class="hint">(nepovinné)</span></legend>
+      <input type="text" name="autor" maxlength="80" placeholder="Např. Terry Pratchett, Agatha Christie, Michal Viewegh">
+      <div class="chips" data-name="autor_rezim" style="margin-top:10px">
+        <button type="button" data-v="podobne" class="on">Najdi něco v podobném stylu</button>
+        <button type="button" data-v="jeho">Chci knihy přímo od něj</button>
+      </div>
+    </fieldset>
+
     <button type="submit" class="primary">Doporuč mi knihu</button>
   </form>
 
