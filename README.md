@@ -85,6 +85,11 @@ v Databázi knih podle českého názvu a autora.
   roky a česká vydání (ISBN). Díla, která česky nevyšla, se při volbě češtiny skryjí.
 - **Doporučení**: Google Books (s klíčem), záloha Open Library jen s českými vydáními.
 
-## Proč ne přímo Databáze knih
-databazeknih.cz nemá veřejné API a podmínky užití automatické stahování nepovolují;
-navíc je databáze chráněná zvláštním právem pořizovatele databáze. Proto ji web jen odkazuje.
+## Odkaz na Databázi knih
+databazeknih.cz nemá veřejné API a její podmínky automatické dotazy nepovolují. Na přání
+provozovatele tohoto webu (riziko nese on) vede odkaz „Otevřít na Databázi knih“ přes `/api/dbk`:
+teprve po kliknutí se server jednou zeptá jejich vyhledávání (nejvýš 1 dotaz za sekundu),
+vezme odkaz na první odpovídající knihu a přesměruje na ni. Výsledek si pamatuje, nic se
+nepřednačítá ani hromadně nestahuje. Když se kniha nenajde nebo dotaz selže, otevře se
+obyčejné vyhledávání. Při velkém provozu může Databáze knih adresu serveru zablokovat –
+pak odkaz jen spadne zpět na vyhledávání.

@@ -148,7 +148,8 @@ class TestKnihyOdAutora(Base):
         for t in ("Flaggermusmannen", "Kakerlakkene", "Rødstrupe"):
             self.assertNotIn(t, tituly)
         self.assertEqual(tituly[0], "Netopýr")  # podle roku
-        self.assertTrue(all(b["dbk_link"].startswith("https://www.databazeknih.cz/") for b in r["books"]))
+        self.assertTrue(all(b["dbk_link"].startswith(("https://www.databazeknih.cz/", "/api/dbk?q=")) for b in r["books"]))
+        self.assertIn("/api/dbk?q=Netop%C3%BDr+Nesb%C3%B8", [b["dbk_link"] for b in r["books"]])
 
     def test_nesbo_bez_qid_jmenem(self):
         r = self.rec(autor="Jo Nesbø", autor_vybran=True, autor_rezim="jeho")
@@ -263,6 +264,76 @@ class TestHttp(Base):
             self.assertGreaterEqual(len(json.load(urllib.request.urlopen(req))["books"]), 25)
             with self.assertRaises(urllib.error.HTTPError):
                 urllib.request.urlopen(base + "/../server.py")
+        finally:
+            srv.shutdown()
+
+
+DBK_HTML = """<a href="/autori/jo-nesbo-1234">Jo Nesbø</a>
+<a href="https://www.databazeknih.cz/knihy/harry-hole-netopyr-1111">x</a>
+<a href="/prehled-knihy/netopyr-12345">Netopýr</a>
+<a href="/knihy/netopyr-12345">Netopýr</a>"""
+
+
+class TestDatabazeKnih(unittest.TestCase):
+    def setUp(self):
+        server._dbk_cache.clear()
+        self.calls = []
+        self._orig = server.dbk_fetch
+
+    def tearDown(self):
+        server.dbk_fetch = self._orig
+
+    def fake(self, final=None, html=DBK_HTML, fail=False):
+        def f(url):
+            self.calls.append(url)
+            if fail:
+                raise OSError("refused")
+            return final or url, html
+        server.dbk_fetch = f
+
+    def test_vybere_knihu_podle_nazvu(self):
+        self.assertEqual(server.dbk_pick(DBK_HTML, "Netopýr Nesbø"), "https://www.databazeknih.cz/prehled-knihy/netopyr-12345")
+        self.assertEqual(server.dbk_pick("<a href='/x'>", "Netopýr Nesbø"), None)
+        self.assertEqual(server.dbk_pick('<a href="/knihy/neco-jineho-9">', "Netopýr Nesbø"),
+                         "https://www.databazeknih.cz/knihy/neco-jineho-9")
+
+    def test_jeden_dotaz_a_pamet(self):
+        self.fake()
+        u1 = server.dbk_resolve("Netopýr Nesbø")
+        u2 = server.dbk_resolve("Netopýr Nesbø")
+        self.assertEqual(u1, u2)
+        self.assertEqual(len(self.calls), 1)
+        self.assertTrue(self.calls[0].startswith("https://www.databazeknih.cz/search?q="))
+
+    def test_presmerovani_rovnou_na_knihu(self):
+        self.fake(final="https://www.databazeknih.cz/prehled-knihy/krakatit-77", html="")
+        self.assertEqual(server.dbk_resolve("Krakatit Čapek"), "https://www.databazeknih.cz/prehled-knihy/krakatit-77")
+
+    def test_chyba_nepamatovat(self):
+        self.fake(fail=True)
+        self.assertIsNone(server.dbk_resolve("Netopýr Nesbø"))
+        self.assertNotIn("Netopýr Nesbø", server._dbk_cache)
+
+    def test_endpoint_presmeruje(self):
+        srv = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        srv.RequestHandlerClass.log_message = lambda *a: None
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        opener = urllib.request.build_opener(NoRedirect)
+        try:
+            self.fake()
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                opener.open(base + "/api/dbk?q=Netop%C3%BDr+Nesb%C3%B8")
+            self.assertEqual(e.exception.code, 302)
+            self.assertEqual(e.exception.headers["Location"], "https://www.databazeknih.cz/prehled-knihy/netopyr-12345")
+            self.fake(fail=True)
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                opener.open(base + "/api/dbk?q=Nic+Nikdo")
+            self.assertEqual(e.exception.headers["Location"], "https://www.databazeknih.cz/search?q=Nic+Nikdo")
         finally:
             srv.shutdown()
 

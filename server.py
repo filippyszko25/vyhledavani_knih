@@ -391,15 +391,85 @@ def title_key(t):
     return re.sub(r"[^a-z0-9 ]", "", fold((t or "").split(":")[0])).strip()
 
 
-def dbk_link(title, authors, isbn=None, dbk_id=None):
-    """Odkaz na Databázi knih. Stránky Databáze knih nestahujeme, takže ID knihy známe jen z Wikidat
-    (vlastnost P10386) – pak vede odkaz přímo na knihu. Jinak vede na vyhledávání v Databázi knih
-    podle českého názvu a příjmení autora."""
-    if dbk_id:
-        return f"https://www.databazeknih.cz/knihy/dilo-{urllib.parse.quote(str(dbk_id))}"
+DBK_BASE = "https://www.databazeknih.cz"
+
+
+def dbk_query(title, authors):
     last = (authors[0].split()[-1] if authors else "")
-    q = f"{title.split(':')[0]} {last}".strip()
-    return "https://www.databazeknih.cz/search?q=" + urllib.parse.quote_plus(q)
+    return f"{(title or '').split(':')[0]} {last}".strip()
+
+
+def dbk_search_url(q):
+    return DBK_BASE + "/search?q=" + urllib.parse.quote_plus(q)
+
+
+def dbk_link(title, authors, isbn=None, dbk_id=None):
+    """Odkaz na Databázi knih. Zná-li Wikidata ID knihy (P10386), vede rovnou na ni.
+    Jinak vede přes náš /api/dbk, který teprve po kliknutí jednou zeptá vyhledávání
+    Databáze knih a přesměruje na první nalezenou knihu (výsledek si pamatuje)."""
+    if dbk_id:
+        return f"{DBK_BASE}/knihy/dilo-{urllib.parse.quote(str(dbk_id))}"
+    return "/api/dbk?q=" + urllib.parse.quote_plus(dbk_query(title, authors))
+
+
+_dbk_cache = {}          # dotaz -> adresa knihy (jen úspěchy)
+_dbk_lock = threading.Lock()
+_dbk_last = [0.0]
+DBK_BOOK_RE = re.compile(r'href="(?:https?://www\.databazeknih\.cz)?(/(?:knihy|prehled-knihy)/[a-z0-9][a-z0-9-]*-\d+)/?"')
+
+
+def slugify(t):
+    return re.sub(r"[^a-z0-9]+", "-", fold(t)).strip("-")
+
+
+def dbk_pick(html, q):
+    """Z HTML výsledků vyhledávání vybere odkaz na knihu; přednost má ta, jejíž adresa začíná názvem."""
+    paths = []
+    for m in DBK_BOOK_RE.finditer(html):
+        if m.group(1) not in paths:
+            paths.append(m.group(1))
+    if not paths:
+        return None
+    words = slugify(q).split("-")
+    for n in range(len(words), 0, -1):  # název bez příjmení autora (to je poslední slovo)
+        pref = "-".join(words[:n])
+        for pth in paths:
+            if pth.split("/")[2].startswith(pref + "-"):
+                return DBK_BASE + pth
+    return DBK_BASE + paths[0]
+
+
+def dbk_fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html", "Accept-Language": "cs"})
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        return resp.geturl(), resp.read(2_000_000).decode("utf-8", "replace")
+
+
+def dbk_resolve(q):
+    """Adresa knihy v Databázi knih pro dotaz „název příjmení“, nebo None.
+    Jen jeden dotaz na kliknutí, nejvýš jeden za sekundu, výsledek v paměti."""
+    q = q.strip()[:150]
+    if not q:
+        return None
+    with _dbk_lock:
+        if q in _dbk_cache:
+            return _dbk_cache[q]
+        wait = _dbk_last[0] + 1.0 - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        _dbk_last[0] = time.time()
+    try:
+        final, html = dbk_fetch(dbk_search_url(q))
+    except Exception:  # noqa: BLE001 – nevadí, otevře se obyčejné hledání
+        return None
+    m = re.match(r"https?://www\.databazeknih\.cz(/(?:knihy|prehled-knihy)/[a-z0-9-]+-\d+)", final)
+    url = DBK_BASE + m.group(1) if m else dbk_pick(html, q)
+    if url:
+        with _dbk_lock:
+            if len(_dbk_cache) > 5000:
+                _dbk_cache.clear()
+            _dbk_cache[q] = url
+    return url
 
 
 def author_all_books(autor, lang, notes):
@@ -1117,6 +1187,14 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001
                 self.log_error("Chyba hledání autora: %r", e)
                 return self._json(500, {"error": "Hledání autora selhalo."})
+        if path == "/api/dbk":
+            q = (urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q") or [""])[0][:150]
+            url = dbk_resolve(q) or dbk_search_url(q)
+            self.send_response(302)
+            self.send_header("Location", url)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
         if path == "/":
             path = "/index.html"
         target = (STATIC_DIR / path.lstrip("/")).resolve()
