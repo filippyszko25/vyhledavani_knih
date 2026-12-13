@@ -507,11 +507,13 @@ def wd_search_writers(query):
 
 # --- Wikidata: české názvy děl -----------------------------------------------
 
-WORK_TYPES = {"Q7725634", "Q47461344", "Q8261", "Q571", "Q1279564"}  # literární dílo, psané dílo, román, kniha, sbírka povídek
+WORK_TYPES = {"Q7725634", "Q47461344", "Q8261", "Q571", "Q1279564",  # literární dílo, psané dílo, román, kniha, sbírka povídek
+              "Q116476516", "Q1164267", "Q108329152"}  # dramatické dílo, cestopis, sbírka
 EDITION_TYPE = "Q3331189"
-SKIP_TYPES = {"Q277759", "Q1667921", "Q13442814", "Q49084", "Q5185279", "Q1371849"}  # série, vědecký článek, povídka, báseň, sloupek
+SKIP_TYPES = {"Q277759", "Q1667921", "Q13442814", "Q49084", "Q5185279", "Q1371849",  # série, vědecký článek, povídka, báseň, sloupek
+              "Q1980247", "Q191067", "Q5707594", "Q909887", "Q11022340"}  # kapitola, článek, novinový článek, črta, zpěv
 
-WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type ?ol WHERE {
+WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type ?ol ?links WHERE {
   VALUES ?a { %s }
   ?w wdt:P50 ?a ; wdt:P31 ?type .
   OPTIONAL { ?w rdfs:label ?cs FILTER(LANG(?cs)="cs") }
@@ -522,6 +524,7 @@ WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type ?ol WHERE {
   OPTIONAL { ?w wdt:P212 ?isbn }
   OPTIONAL { ?w wdt:P577 ?d }
   OPTIONAL { ?w wdt:P648 ?ol }
+  OPTIONAL { ?w wikibase:sitelinks ?links }
 } LIMIT 5000"""
 
 
@@ -556,7 +559,7 @@ def wd_group_works(rows, lang):
     for r in rows:
         it = items.setdefault(r["w"], {"id": r["w"], "a": r.get("a"), "types": set(), "cs": None, "en": None,
                                        "orig": None, "orig_lang": None, "work": None, "dbk": None, "ol": None,
-                                       "isbn": set(), "years": set()})
+                                       "isbn": set(), "years": set(), "links": 0})
         it["types"].add(r.get("type"))
         for k in ("cs", "en", "work", "dbk", "ol"):
             if r.get(k) and not it[k]:
@@ -565,6 +568,8 @@ def wd_group_works(rows, lang):
             it["orig"], it["orig_lang"] = r["orig"], r.get("orig_lang")
         if r.get("isbn"):
             it["isbn"].add(r["isbn"])
+        if r.get("links", "").isdigit():
+            it["links"] = max(it["links"], int(r["links"]))
         y = parse_year(r.get("d"))
         if y:
             it["years"].add(y)
@@ -611,6 +616,8 @@ def wd_group_works(rows, lang):
         en = next((m["en"] for m in wk if m["en"]), None)
         if not wk and not cz_eds:
             continue  # samotné cizojazyčné vydání bez díla – spíš šum
+        if not any(m["links"] or m["isbn"] or m["ol"] for m in members):
+            continue  # bez článku na Wikipedii, ISBN i záznamu v Open Library: povídka, fejeton, kapitola…
         work_years = [y for m in wk for y in m["years"]]
         years = work_years or [y for m in members for y in m["years"]]
         cz_isbn = sorted(((max(m["years"] or {0}), i) for m in cz_eds for i in m["isbn"]), reverse=True)

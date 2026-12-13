@@ -25,7 +25,7 @@ def gbook(id_, title, author, year, lang="cs", desc="popis"):
                                        "description": desc, "language": lang, "pageCount": 300}}
 
 
-def row(w, a, cs=None, orig=None, year=None, typ="Q7725634", ol=None):
+def row(w, a, cs=None, orig=None, year=None, typ="Q7725634", ol=None, links="3"):
     b = {"w": {"value": "http://www.wikidata.org/entity/" + w}, "a": {"value": "http://www.wikidata.org/entity/" + a},
          "type": {"value": "http://www.wikidata.org/entity/" + typ}}
     if cs:
@@ -36,6 +36,8 @@ def row(w, a, cs=None, orig=None, year=None, typ="Q7725634", ol=None):
         b["d"] = {"value": f"{year}-01-01T00:00:00Z"}
     if ol:
         b["ol"] = {"value": ol}
+    if links is not None:
+        b["links"] = {"value": links}
     return b
 
 
@@ -88,7 +90,9 @@ class FakeNet:
                 return {"results": {"bindings": [row("C1", "Q155855", "R.U.R.", ("cs", "R.U.R."), 1920),
                                                  row("C2", "Q155855", "Válka s mloky", ("cs", "Válka s mloky"), 1936),
                                                  row("C3", "Q155855", "Krakatit", ("cs", "Krakatit"), 1924),
-                                                 row("C4", "Q155855", "Povídka", ("cs", "Povídka"), 1930, typ="Q49084")]}}
+                                                 row("C4", "Q155855", "Povídka", ("cs", "Povídka"), 1930, typ="Q49084"),
+                                                 # fejeton zapsaný jako „literární dílo“, ale bez Wikipedie, ISBN i OL
+                                                 row("C5", "Q155855", "Fejeton", ("cs", "Fejeton"), 1925, links="0")]}}
             return SIMILAR_ROWS
         raise AssertionError("neočekávaná adresa " + url)
 
