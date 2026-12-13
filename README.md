@@ -1,0 +1,63 @@
+# Co si přečíst? – doporučovač knih
+
+Webová stránka, která se zeptá na 6 otázek (žánr, nálada, délka, stáří knihy, jazyk, téma)
+a doporučí 3 knihy. Data bere z **Google Books API** (dobré pokrytí českých knih),
+a když Google nefunguje, z **Open Library**. U každé knihy je odkaz „Hledat na Databázi knih“.
+
+Potřebuje jen **Python 3.9+**, žádné další balíčky. Na Raspberry Pi OS už je.
+
+## Soubory
+- `server.py` – server (stránka + `/api/doporuc`), drží si 24h cache dotazů
+- `static/` – stránka (HTML, CSS, JS)
+- `kniha.service` – systemd služba, aby běžel sám po startu
+- `nginx-kniha.conf` – nginx pro doménu kniha.mojelan.cz
+
+## 1. Rychlé vyzkoušení
+```bash
+scp -r kniha pi@<IP-raspberry>:/home/pi/
+ssh pi@<IP-raspberry>
+cd ~/kniha
+KNIHA_HOST=0.0.0.0 python3 server.py
+```
+Pak otevři `http://<IP-raspberry>:8080` v prohlížeči. Ukončení: Ctrl+C.
+
+## 2. Trvalý provoz (systemd)
+Pokud máš jiného uživatele než `pi`, uprav `User=` a cesty v `kniha.service`.
+```bash
+sudo cp ~/kniha/kniha.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now kniha
+systemctl status kniha        # kontrola
+journalctl -u kniha -f        # logy
+```
+
+## 3. Doména kniha.mojelan.cz (nginx)
+```bash
+sudo apt install nginx
+sudo cp ~/kniha/nginx-kniha.conf /etc/nginx/sites-available/kniha
+sudo ln -s /etc/nginx/sites-available/kniha /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+Doména musí mířit na Raspberry (DNS / router). HTTPS: `sudo apt install certbot python3-certbot-nginx && sudo certbot --nginx -d kniha.mojelan.cz`.
+Pokud už na Pi máš jiný reverzní proxy (Caddy, Apache…), stačí přesměrovat doménu na `127.0.0.1:8080`.
+
+## 4. Klíč Google Books API (doporučeno, zdarma)
+Bez klíče Google povoluje jen omezený počet dotazů. S klíčem je limit 1 000 dotazů denně zdarma
+(a server si výsledky pamatuje 24 hodin, takže to bohatě stačí).
+1. https://console.cloud.google.com → nový projekt
+2. „APIs & Services → Library“ → zapni **Books API**
+3. „Credentials → Create credentials → API key“
+4. Do `kniha.service` odkomentuj řádek `GOOGLE_BOOKS_API_KEY=...`, vlož klíč a
+   `sudo systemctl daemon-reload && sudo systemctl restart kniha`
+
+## Nastavení (proměnné prostředí)
+| Proměnná | Výchozí | Význam |
+|---|---|---|
+| `KNIHA_HOST` | `127.0.0.1` | adresa, na které server poslouchá (`0.0.0.0` = celá síť) |
+| `KNIHA_PORT` | `8080` | port |
+| `GOOGLE_BOOKS_API_KEY` | – | klíč Google Books API |
+| `KNIHA_KONTAKT` | – | e‑mail do hlavičky pro Open Library (prosí o něj) |
+
+## Proč ne přímo Databáze knih
+databazeknih.cz nemá veřejné API a podmínky užití automatické stahování nepovolují;
+navíc je databáze chráněná zvláštním právem pořizovatele databáze. Proto ji web jen odkazuje.

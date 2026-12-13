@@ -1,0 +1,17 @@
+[Unit]
+Description=Doporučovač knih (kniha.mojelan.cz)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/kniha
+ExecStart=/usr/bin/python3 /home/pi/kniha/server.py
+Environment=KNIHA_HOST=127.0.0.1
+Environment=KNIHA_PORT=8080
+# Volitelné – vlastní klíč Google Books API (viz README):
+#Environment=GOOGLE_BOOKS_API_KEY=sem-vloz-klic
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

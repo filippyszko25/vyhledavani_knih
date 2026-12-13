@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Co si přečíst?</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Co si přečíst?</h1>
+    <p class="sub">Odpověz na pár otázek a já ti najdu knihu.</p>
+  </header>
+
+  <form id="dotaznik">
+    <fieldset>
+      <legend>1. Jaké žánry tě lákají? <span class="hint">(až 4)</span></legend>
+      <div class="chips" data-name="zanry" data-multi="4">
+        <button type="button" data-v="fantasy">Fantasy</button>
+        <button type="button" data-v="scifi">Sci-fi</button>
+        <button type="button" data-v="detektivka">Detektivka</button>
+        <button type="button" data-v="thriller">Thriller</button>
+        <button type="button" data-v="romantika">Romantika</button>
+        <button type="button" data-v="historicky">Historický román</button>
+        <button type="button" data-v="horor">Horor</button>
+        <button type="button" data-v="humor">Humor</button>
+        <button type="button" data-v="klasika">Klasika</button>
+        <button type="button" data-v="dobrodruzne">Dobrodružná</button>
+        <button type="button" data-v="zivotopis">Životopis</button>
+        <button type="button" data-v="naucna">Populárně-naučná</button>
+        <button type="button" data-v="rozvoj">Osobní rozvoj</button>
+        <button type="button" data-v="mladez">Pro mládež</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Na jakou náladu máš chuť?</legend>
+      <div class="chips" data-name="nalada">
+        <button type="button" data-v="odpocinkova">Odpočinková</button>
+        <button type="button" data-v="napinava">Napínavá</button>
+        <button type="button" data-v="zamysleni">K zamyšlení</button>
+        <button type="button" data-v="emotivni">Emotivní</button>
+        <button type="button" data-v="temna">Temná</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Jak dlouhou knihu?</legend>
+      <div class="chips" data-name="delka">
+        <button type="button" data-v="kratka">Krátkou (do 250 stran)</button>
+        <button type="button" data-v="stredni">Střední (250–450)</button>
+        <button type="button" data-v="dlouha">Dlouhou (450+)</button>
+        <button type="button" data-v="">Nevadí</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. Novinku, nebo něco staršího?</legend>
+      <div class="chips" data-name="obdobi">
+        <button type="button" data-v="novinka">Novinku (posledních 5 let)</button>
+        <button type="button" data-v="moderni">Od roku 2000</button>
+        <button type="button" data-v="starsi">Starší</button>
+        <button type="button" data-v="jedno">Je mi to jedno</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. V jakém jazyce?</legend>
+      <div class="chips" data-name="jazyk">
+        <button type="button" data-v="cs" class="on">Česky</button>
+        <button type="button" data-v="en">Anglicky</button>
+        <button type="button" data-v="jedno">Je mi to jedno</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. Nějaké téma? <span class="hint">(nepovinné, např. Japonsko, válka, vesmír)</span></legend>
+      <input type="text" name="klicove_slovo" maxlength="80" placeholder="Téma nebo klíčové slovo">
+    </fieldset>
+
+    <button type="submit" class="primary">Doporuč mi knihu</button>
+  </form>
+
+  <section id="vysledky" hidden>
+    <h2>Mohlo by se ti líbit</h2>
+    <div id="knihy"></div>
+    <p id="zdroj" class="hint"></p>
+    <div class="actions">
+      <button type="button" id="dalsi" class="primary">Ukaž jiné</button>
+      <button type="button" id="znovu">Změnit odpovědi</button>
+    </div>
+  </section>
+
+  <footer>
+    Data: <a href="https://books.google.com" rel="noopener">Google Books</a> a
+    <a href="https://openlibrary.org" rel="noopener">Open Library</a>.
+    <button type="button" id="reset" class="link">Zapomenout přečtené knihy</button>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
