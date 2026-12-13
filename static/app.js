@@ -38,6 +38,11 @@
 
   function render(data) {
     list.replaceChildren();
+    const autorMod = data.mode === "autor";
+    document.getElementById("nadpis").textContent = autorMod
+      ? "Knihy od autora " + data.autor + " (" + data.books.length + ")"
+      : "Mohlo by se ti líbit";
+    document.getElementById("dalsi").hidden = autorMod;
     if (!data.books.length) {
       list.append(el("p", "chyba", "Nic vhodného jsem nenašel. Zkus ubrat podmínky nebo jiný žánr."));
     }

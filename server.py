@@ -349,6 +349,140 @@ def author_profile(autor, lang, search):
             "count": len(books)}
 
 
+# --- Všechny knihy jednoho autora ---------------------------------------------
+
+def ol_author_key(autor):
+    """Klíč autora v Open Library (např. OL1234A) – ať nepleteme autory se stejným příjmením."""
+    try:
+        data = fetch_json("https://openlibrary.org/search/authors.json?" + urllib.parse.urlencode({"q": autor, "limit": "10"}))
+    except SourceError:
+        return None
+    docs = [d for d in data.get("docs", []) if d.get("key") and name_matches(d.get("name", ""), autor)]
+    exact = [d for d in docs if fold(d["name"]) == fold(autor)]
+    best = sorted(exact or docs, key=lambda d: -(d.get("work_count") or 0))
+    return best[0]["key"].split("/")[-1] if best else None
+
+
+OL_WORK_FIELDS = OL_FIELDS + ",editions,editions.title,editions.language,editions.cover_i,editions.key"
+
+
+def title_key(t):
+    return re.sub(r"[^a-z0-9 ]", "", fold((t or "").split(":")[0])).strip()
+
+
+def author_all_books(autor, lang, notes):
+    """Kompletní seznam děl autora, každé dílo jen jednou.
+    Open Library dává seznam děl (a český název, pokud česky vyšlo), Google Books doplní popisy a obálky."""
+    works = {}
+    lang3 = {"cs": "cze", "en": "eng"}.get(lang)
+    key = ol_author_key(autor)
+    q = f"author_key:{key}" if key else f'author:"{autor}"'
+    try:
+        for page in (1, 2):
+            params = {"q": q, "fields": OL_FIELDS, "limit": "100", "page": str(page), "sort": "old"}
+            docs = fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(params)).get("docs", [])
+            for d in docs:
+                if d.get("key") and d.get("title") and (key or any(name_matches(a, autor) for a in d.get("author_name") or [])):
+                    works[d["key"]] = {
+                        "id": "ol:" + d["key"], "title": d["title"], "orig_title": None,
+                        "authors": d.get("author_name") or [autor], "year": d.get("first_publish_year"),
+                        "pages": d.get("number_of_pages_median"), "description": "", "categories": [],
+                        "rating": d.get("ratings_average"), "ratings_count": d.get("ratings_count") or 0,
+                        "cover": f"https://covers.openlibrary.org/b/id/{d['cover_i']}-M.jpg" if d.get("cover_i") else None,
+                        "link": "https://openlibrary.org" + d["key"], "in_lang": None, "source": "Open Library",
+                    }
+            if len(docs) < 100:
+                break
+        if lang3 and works:
+            params = {"q": q, "fields": OL_WORK_FIELDS, "limit": "100", "language": lang3}
+            for d in fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(params)).get("docs", []):
+                w = works.get(d.get("key"))
+                if not w:
+                    continue
+                w["in_lang"] = True
+                eds = (d.get("editions") or {}).get("docs") or []
+                if eds and eds[0].get("title") and title_key(eds[0]["title"]) != title_key(w["title"]):
+                    w["orig_title"], w["title"] = w["title"], eds[0]["title"]
+                if eds and eds[0].get("cover_i"):
+                    w["cover"] = f"https://covers.openlibrary.org/b/id/{eds[0]['cover_i']}-M.jpg"
+            for w in works.values():
+                if w["in_lang"] is None:
+                    w["in_lang"] = False
+    except SourceError as e:
+        notes.append(f"Open Library teď nefunguje ({e}).")
+
+    # Google Books: popisy, obálky a české tituly, které Open Library nezná
+    by_title = {}
+    for w in works.values():
+        for t in (w["title"], w["orig_title"]):
+            if t:
+                by_title.setdefault(title_key(t), w)
+    for lr in ([lang] if lang in ("cs", "en") else []) + ["jedno"]:
+        for start in range(0, 200, 40):
+            params = {"q": f'inauthor:"{autor}"', "printType": "books", "maxResults": "40", "startIndex": str(start)}
+            if lr in ("cs", "en"):
+                params["langRestrict"] = lr
+            if GOOGLE_KEY:
+                params["key"] = GOOGLE_KEY
+            try:
+                items = fetch_json("https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(params)).get("items") or []
+            except SourceError:
+                break
+            for it in items:
+                b = google_to_book(it, {})
+                if not b or not by_author(b, autor):
+                    continue
+                tk = title_key(b["title"])
+                w = by_title.get(tk)
+                if w:
+                    for f in ("description", "pages", "cover"):
+                        if not w.get(f) and b.get(f):
+                            w[f] = b[f]
+                    if w["link"] and w["source"] == "Open Library" and b["description"]:
+                        w["link"] = b["link"]
+                    if lr == lang:
+                        w["in_lang"] = True
+                elif lr == lang or not lang3:
+                    # dílo, které v Open Library chybí (jen ve zvoleném jazyce, ať nemáme duplicity v cizích jazycích)
+                    b.update(orig_title=None, in_lang=True)
+                    works[b["id"]] = by_title[tk] = b
+            if len(items) < 40:
+                break
+    return list(works.values())
+
+
+def author_list(ans):
+    autor, lang, era = ans["autor"], ans.get("jazyk", "cs"), ans.get("obdobi")
+    notes = []
+    books = author_all_books(autor, lang, notes)
+    this_year = date.today().year
+    in_era = [b for b in books if era_ok(b["year"], era, this_year)]
+    if era and era != "jedno" and books and not in_era:
+        notes.append("Ve zvoleném období od autora nic není, ukazuji všechny jeho knihy.")
+    elif len(in_era) < len(books):
+        notes.append(f"Ve zvoleném období je {len(in_era)} z {len(books)} knih.")
+    books = in_era or books
+    jazyk = {"cs": "česky", "en": "anglicky"}.get(lang)
+    out = []
+    for b in sorted(books, key=lambda b: (b["year"] or 9999, fold(b["title"]))):
+        why = []
+        if b.get("year"):
+            why.append(f"poprvé vydáno {b['year']}" if b["source"] == "Open Library" else f"vydáno {b['year']}")
+        if b.get("orig_title"):
+            why.append(f"originál: {b['orig_title']}")
+        if jazyk and b.get("in_lang") is False:
+            why.append(f"{jazyk} jsem nenašel")
+        out.append({
+            "id": b["id"], "title": b["title"], "authors": b["authors"], "year": b["year"], "pages": b.get("pages"),
+            "description": (b.get("description") or "")[:700], "cover": b.get("cover"), "link": b.get("link"),
+            "source": b["source"], "reasons": why,
+            "dbk_link": "https://www.databazeknih.cz/search?q=" + urllib.parse.quote(f"{b['title']} {autor.split()[-1]}"),
+        })
+    if not out:
+        notes.append(f"Od autora „{autor}“ jsem žádné knihy nenašel.")
+    return {"books": out, "mode": "autor", "autor": autor, "source": "Open Library + Google Books", "notes": notes, "candidates": len(out)}
+
+
 # --- Hodnocení a výběr --------------------------------------------------------
 
 def score(book, ans, profile):
@@ -414,6 +548,8 @@ def recommend(ans):
         if cands and cands[0]["name"] != autor and name_matches(cands[0]["name"], autor):
             autor = ans["autor"] = cands[0]["name"]
     jeho = bool(autor) and ans.get("autor_rezim") == "jeho"
+    if jeho:
+        return author_list(ans)
     podobne = bool(autor) and not jeho
     books, used, notes, profile = [], None, [], None
     for name, search in SOURCES:
