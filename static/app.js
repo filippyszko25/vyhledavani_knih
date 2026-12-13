@@ -25,7 +25,7 @@
   });
 
   function answers() {
-    const a = { klicove_slovo: form.querySelector("[name=klicove_slovo]").value, autor: vstup.value, autor_vybran: autorVybran };
+    const a = { klicove_slovo: form.querySelector("[name=klicove_slovo]").value, autor: vstup.value, autor_vybran: autorVybran, autor_qid: autorVybran ? autorQid : "" };
     form.querySelectorAll(".chips").forEach((g) => {
       const on = [...g.querySelectorAll(".on")].map((b) => b.dataset.v);
       a[g.dataset.name] = g.dataset.multi ? on : on[0] || "";
@@ -106,7 +106,7 @@
   
   const nabidka = document.getElementById("naseptavac");
   const vybranInfo = document.getElementById("autor-vybran");
-  let autorVybran = false, polozky = [], aktivni = -1, casovac = null, posledni = "";
+  let autorVybran = false, autorQid = "", polozky = [], aktivni = -1, casovac = null, posledni = "";
 
   function zavri() { nabidka.hidden = true; vstup.setAttribute("aria-expanded", "false"); aktivni = -1; }
   function zvyrazni(i) {
@@ -116,9 +116,11 @@
   function vyber(a) {
     vstup.value = a.name;
     autorVybran = true;
+    autorQid = a.qid || "";
     vybranInfo.textContent = "Vybráno: " + a.name + (a.top_work ? " (např. " + a.top_work + ")" : "");
     vybranInfo.hidden = false;
     zavri();
+    if (!out.hidden) ask(true); // výsledky už jsou vidět -> hned je přepočítat pro nového autora
   }
   function ukaz(seznam, text) {
     nabidka.replaceChildren();
@@ -149,6 +151,7 @@
   }
   vstup.addEventListener("input", () => {
     autorVybran = false;
+    autorQid = "";
     vybranInfo.hidden = true;
     clearTimeout(casovac);
     const q = vstup.value.trim();

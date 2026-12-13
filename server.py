@@ -83,6 +83,12 @@ def fetch_json(url, timeout=12):
         raise SourceError(f"HTTP {e.code}") from e
     except (urllib.error.URLError, TimeoutError, ValueError) as e:
         raise SourceError(str(e)) from e
+    if isinstance(data, dict) and "error" in data:
+        # API vrátilo chybu se stavem 200 (např. přetížení) – necachovat, jinak by „nic“ vydrželo 24 h
+        err = data["error"]
+        raise SourceError(err.get("info") or err.get("message") or str(err) if isinstance(err, dict) else str(err))
+    if isinstance(data, dict) and "query" not in data and "batchcomplete" in data:
+        return data  # prázdný výsledek hledání – necachovat, ať se příště zkusí znovu
     with _cache_lock:
         if len(_cache) > 2000:
             _cache.clear()
@@ -162,6 +168,7 @@ def find_authors(query, limit=8, errors=None):
     try:  # Wikidata – fulltext mezi spisovateli, umí i bez diakritiky („nesbo“ -> Jo Nesbø)
         for qid, label, desc in wd_search_writers(query):
             add(label, None, desc, "Wikidata")
+            found[fold(label)].setdefault("qid", qid)
     except SourceError as e:
         errors.append(f"Wikidata: {e}")
 
@@ -500,9 +507,9 @@ def wd_search_writers(query):
 
 # --- Wikidata: české názvy děl -----------------------------------------------
 
-WORK_TYPES = {"Q7725634", "Q47461344", "Q8261", "Q571", "Q1279564", "Q49084"}  # literární dílo, psané dílo, román, kniha, sbírka povídek, povídka
+WORK_TYPES = {"Q7725634", "Q47461344", "Q8261", "Q571", "Q1279564"}  # literární dílo, psané dílo, román, kniha, sbírka povídek
 EDITION_TYPE = "Q3331189"
-SKIP_TYPES = {"Q277759", "Q1667921", "Q13442814"}  # knižní série, románová série, vědecký článek
+SKIP_TYPES = {"Q277759", "Q1667921", "Q13442814", "Q49084", "Q5185279", "Q1371849"}  # série, vědecký článek, povídka, báseň, sloupek
 
 WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type ?ol WHERE {
   VALUES ?a { %s }
@@ -518,8 +525,14 @@ WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type ?ol WHERE {
 } LIMIT 5000"""
 
 
-def wd_author_ids(autor):
-    return [qid for qid, _, _ in wd_search_writers(autor)][:5]
+def wd_author_ids(autor, qid=None):
+    """QID autora ve Wikidatech. Vybraný ze seznamu má QID rovnou, jinak hledáme jménem (i bez diakritiky)."""
+    if qid:
+        return [qid]
+    ids = [q for q, _, _ in wd_search_writers(autor)]
+    if not ids and fold(autor) != norm(autor):
+        ids = [q for q, _, _ in wd_search_writers(fold(autor))]
+    return ids[:5]
 
 
 def wd_rows(qids):
@@ -659,8 +672,8 @@ def wd_works_to_books(works, lang, author_names, notes=None, recent_untranslated
     return out
 
 
-def wikidata_author_books(autor, lang, notes):
-    qids = wd_author_ids(autor)
+def wikidata_author_books(autor, lang, notes, qid=None):
+    qids = wd_author_ids(autor, qid)
     if not qids:
         return None
     rows = wd_rows(qids[:2])
@@ -674,7 +687,7 @@ def wikidata_author_books(autor, lang, notes):
 def wd_similar(autor, ans, notes):
     """Podobný styl: autoři se stejným žánrem (a ideálně ze stejné země), jejich česky vydané knihy."""
     lang = ans.get("jazyk", "cs")
-    qids = wd_author_ids(autor)
+    qids = wd_author_ids(autor, ans.get("autor_qid"))
     if not qids:
         return None
     me = qids[0]
@@ -763,7 +776,7 @@ def author_list(ans):
     notes = []
     books = None
     try:
-        books = wikidata_author_books(autor, lang, notes)
+        books = wikidata_author_books(autor, lang, notes, ans.get("autor_qid"))
     except SourceError as e:
         notes.append(f"Wikidata teď nefungují ({e}), beru Google Books a Open Library.")
     if books:
@@ -994,6 +1007,7 @@ def clean_answers(raw):
         "autor": s("autor"),
         "autor_rezim": s("autor_rezim", {"podobne", "jeho"}) or "podobne",
         "autor_vybran": raw.get("autor_vybran") is True,
+        "autor_qid": raw.get("autor_qid") if isinstance(raw.get("autor_qid"), str) and re.fullmatch(r"Q\d{1,12}", raw.get("autor_qid")) else "",
         "vynechat": [str(x)[:100] for x in vyn][:300],
     }
 

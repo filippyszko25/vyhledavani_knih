@@ -1,0 +1,2557 @@
+{
+"results": {
+"bindings": [
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q130889172"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Spasitel"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Spasitel"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Spasitel"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7759981"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-87497-08-1"
+},
+"d": {
+"type": "literal",
+"value": "2012-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q130893451"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Přízrak"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Přízrak"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Přízrak"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3334725"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-265-2"
+},
+"d": {
+"type": "literal",
+"value": "2014-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q130899576"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Blood Ties"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "nb",
+"value": "Kongen av Os"
+},
+"d": {
+"type": "literal",
+"value": "2024-06-06T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q130994910"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Netopýr: první případ Harryho Holea"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Netopýr: první případ Harryho Holea"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Netopýr"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1135199"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-115-0"
+},
+"d": {
+"type": "literal",
+"value": "2013-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q130995824"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Netopýr: první případ Harryho Holea"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Netopýr: první případ Harryho Holea"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Netopýr"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1135199"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-048-1"
+},
+"d": {
+"type": "literal",
+"value": "2013-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q132184397"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "he",
+"value": "נֶמֶסִיס"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q4587290"
+},
+"isbn": {
+"type": "literal",
+"value": "978-965-512-215-2"
+},
+"d": {
+"type": "literal",
+"value": "2011-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q132184397"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "he",
+"value": "נֶמֶסִיס"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q4587290"
+},
+"isbn": {
+"type": "literal",
+"value": "978-965-512-215-2"
+},
+"d": {
+"type": "literal",
+"value": "2011-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q113784890"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q133734110"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Kniv"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q86667105"
+},
+"isbn": {
+"type": "literal",
+"value": "978-82-03-36418-1"
+},
+"d": {
+"type": "literal",
+"value": "2019-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q134384048"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Kongeriket"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q102408208"
+},
+"isbn": {
+"type": "literal",
+"value": "978-82-03-26865-6"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q136236019"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Night House"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Night House"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q136236019"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Night House"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Natthuset"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q136306510"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Blood Ties"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Blood Ties"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q47461344"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q136306510"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Blood Ties"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "nb",
+"value": "Kongen av Os"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q47461344"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q136649816"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Wolf Hour"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Minnesota"
+},
+"d": {
+"type": "literal",
+"value": "2025-01-08T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q137636044"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Kongen av Os"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q136306510"
+},
+"isbn": {
+"type": "literal",
+"value": "978-82-03-45189-8"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q141074475"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Night House"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q136236019"
+},
+"isbn": {
+"type": "literal",
+"value": "978-0-593-53716-9"
+},
+"d": {
+"type": "literal",
+"value": "2023-10-03T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q141201236"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Redeemer"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7759981"
+},
+"isbn": {
+"type": "literal",
+"value": "978-0-307-59673-4"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q130855747"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Nemesis"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Nemesis"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Nemesis"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-87497-01-2"
+},
+"d": {
+"type": "literal",
+"value": "2011-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q130888766"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Spasitel"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Spasitel"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Spasitel"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7759981"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-073-3"
+},
+"d": {
+"type": "literal",
+"value": "2013-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q126715693"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Redbreast"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Redbreast"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1108957"
+},
+"isbn": {
+"type": "literal",
+"value": "978-1-84343-217-3"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q126717595"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "ja",
+"value": "コマドリの賭け　上"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1108957"
+},
+"isbn": {
+"type": "literal",
+"value": "978-4-270-10271-8"
+},
+"d": {
+"type": "literal",
+"value": "2000-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q130740417"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Švábi"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Švábi"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Švábi"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1721878"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-084-9"
+},
+"d": {
+"type": "literal",
+"value": "2013-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122141565"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Zatmění"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Zatmění"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Zatmění"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q116286123"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-475-7"
+},
+"d": {
+"type": "literal",
+"value": "2023-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1108957"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Červenka"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Redbreast"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Rødstrupe"
+},
+"d": {
+"type": "literal",
+"value": "2000-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1135199"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Netopýr"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Bat"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Flaggermusmannen"
+},
+"d": {
+"type": "literal",
+"value": "1997-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1135199"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Netopýr"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Bat"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Flaggermusmannen"
+},
+"d": {
+"type": "literal",
+"value": "2015-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1721878"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Švábi"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Cockroaches"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Kakerlakkene"
+},
+"d": {
+"type": "literal",
+"value": "1998-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1762077"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Pentagram"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Devil's Star"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Marekors"
+},
+"d": {
+"type": "literal",
+"value": "2003-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q2247404"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Sněhulák"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Snowman"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Snømannen"
+},
+"d": {
+"type": "literal",
+"value": "2007-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3334725"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Přízrak"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Phantom"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Gjenferd"
+},
+"d": {
+"type": "literal",
+"value": "2011-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3433406"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Levhart"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Leopard"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Panserhjerte"
+},
+"d": {
+"type": "literal",
+"value": "2009-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q4587290"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Nemesis"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Nemesis"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Sorgenfri"
+},
+"d": {
+"type": "literal",
+"value": "2002-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q6373735"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Karusellmusikk"
+},
+"d": {
+"type": "literal",
+"value": "2001-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7607345"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Stemmer fra Balkan"
+},
+"d": {
+"type": "literal",
+"value": "1999-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q47461344"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7759981"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Spasitel"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Redeemer"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Frelseren"
+},
+"d": {
+"type": "literal",
+"value": "2005-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q10548483"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Lovci hlav"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Headhunters"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Hodejegerne"
+},
+"d": {
+"type": "literal",
+"value": "2008-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q13859327"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Policie"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Police"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Politi"
+},
+"d": {
+"type": "literal",
+"value": "2013-10-15T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q15712211"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a prdicí prášek"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Doctor Proctor's Fart Powder"
+},
+"d": {
+"type": "literal",
+"value": "2007-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q16969086"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Son"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Sønnen"
+},
+"d": {
+"type": "literal",
+"value": "2014-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q24395224"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Blood on Snow"
+},
+"d": {
+"type": "literal",
+"value": "2015-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q27892626"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q47461344"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q28842763"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Žízeň"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Thirst"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Tørst"
+},
+"d": {
+"type": "literal",
+"value": "2017-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q56290967"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Macbeth"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Macbeth"
+},
+"d": {
+"type": "literal",
+"value": "2018-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q58361580"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Harry Hole"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Harry Hole series"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q277759"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q60412664"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Snømannen"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Snømannen"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Snømannen"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q2247404"
+},
+"isbn": {
+"type": "literal",
+"value": "978-82-03-19212-8"
+},
+"d": {
+"type": "literal",
+"value": "2007-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q72705174"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "nb",
+"value": "Animal planet"
+},
+"d": {
+"type": "literal",
+"value": "2015-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q77081648"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Zachrání doktor Proktor Vánoce?"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Silent (but Deadly) Night"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "nb",
+"value": "Kan doktor Proktor redde jula?"
+},
+"d": {
+"type": "literal",
+"value": "2016-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q86667105"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Nůž"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Knife"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "nb",
+"value": "Kniv"
+},
+"d": {
+"type": "literal",
+"value": "2019-06-06T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q102408208"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "The Kingdom"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "nb",
+"value": "Kongeriket"
+},
+"d": {
+"type": "literal",
+"value": "2020-08-27T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q106328922"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Midnight Sun"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Mere blod"
+},
+"d": {
+"type": "literal",
+"value": "2015-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q116286123"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Zatmění"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Killing Moon"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "no",
+"value": "Blodmåne"
+},
+"d": {
+"type": "literal",
+"value": "2022-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q7725634"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q116730438"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a konec světa, možná"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a konec světa, možná"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-108-4"
+},
+"d": {
+"type": "literal",
+"value": "2021-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q116730451"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a velká loupež zlata"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a velká loupež zlata"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-197-8"
+},
+"d": {
+"type": "literal",
+"value": "2021-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q116730459"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Zachrání doktor Proktor Vánoce?"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Zachrání doktor Proktor Vánoce?"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q77081648"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-361-3"
+},
+"d": {
+"type": "literal",
+"value": "2022-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q116730556"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a prdicí prášek"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a prdicí prášek"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-022-3"
+},
+"d": {
+"type": "literal",
+"value": "2020-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q116730570"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a vana času"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a vana času"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-063-6"
+},
+"d": {
+"type": "literal",
+"value": "2020-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q116730618"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a konec světa. Možná--"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Doktor Proktor a konec světa. Možná--"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7462-307-3"
+},
+"d": {
+"type": "literal",
+"value": "2013-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q121953811"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Krev na sněhu"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Krev na sněhu"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-319-2"
+},
+"d": {
+"type": "literal",
+"value": "2015-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q121953814"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Půlnoční slunce: krev na sněhu II"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Půlnoční slunce"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-320-8"
+},
+"d": {
+"type": "literal",
+"value": "2015-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q121954449"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Policie"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Policie"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-329-1"
+},
+"d": {
+"type": "literal",
+"value": "2015-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q121961776"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Syn"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Syn"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-357-4"
+},
+"d": {
+"type": "literal",
+"value": "2015-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q121995514"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Světové krimipovídky"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Světové krimipovídky"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7498-205-7"
+},
+"d": {
+"type": "literal",
+"value": "2017-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122005180"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Sněhulák"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Sněhulák"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-577-6"
+},
+"d": {
+"type": "literal",
+"value": "2017-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122016888"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Macbeth"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Macbeth"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7252-734-2"
+},
+"d": {
+"type": "literal",
+"value": "2018-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122019605"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Senzační sbírka zvířat doktora Proktora"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Senzační sbírka zvířat doktora Proktora"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-656-8"
+},
+"d": {
+"type": "literal",
+"value": "2018-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122047629"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Nůž"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Nůž"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7473-877-7"
+},
+"d": {
+"type": "literal",
+"value": "2019-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122090048"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Království"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Království"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-068-1"
+},
+"d": {
+"type": "literal",
+"value": "2020-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122100556"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Nemesis"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Nemesis"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-156-5"
+},
+"d": {
+"type": "literal",
+"value": "2021-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122100690"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Levhart"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Levhart"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-154-1"
+},
+"d": {
+"type": "literal",
+"value": "2021-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122101782"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Pentagram"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Pentagram"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-152-7"
+},
+"d": {
+"type": "literal",
+"value": "2021-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122108405"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Švábi"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Švábi"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-184-8"
+},
+"d": {
+"type": "literal",
+"value": "2021-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122110694"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Žárlivost a jiné povídky"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Žárlivost a jiné povídky"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-196-1"
+},
+"d": {
+"type": "literal",
+"value": "2021-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122110924"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Červenka"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Červenka"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-185-5"
+},
+"d": {
+"type": "literal",
+"value": "2021-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122111557"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Sněhulák"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Sněhulák"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Sněhulák"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q2247404"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-182-4"
+},
+"d": {
+"type": "literal",
+"value": "2021-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122128363"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Levhart"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Levhart"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Levhart"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3433406"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-367-5"
+},
+"d": {
+"type": "literal",
+"value": "2022-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122130174"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Krysí ostrov a jiné povídky"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Krysí ostrov a jiné povídky"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-364-4"
+},
+"d": {
+"type": "literal",
+"value": "2022-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122131763"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Žízeň"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Žízeň"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Žízeň"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q28842763"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-365-1"
+},
+"d": {
+"type": "literal",
+"value": "2022-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122132171"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Syn"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Syn"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-370-5"
+},
+"d": {
+"type": "literal",
+"value": "2022-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122133727"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Lovci hlav"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Lovci hlav"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-366-8"
+},
+"d": {
+"type": "literal",
+"value": "2022-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+},
+{
+"a": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q202693"
+},
+"w": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q122133728"
+},
+"cs": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Přízrak"
+},
+"en": {
+"type": "literal",
+"xml:lang": "en",
+"value": "Přízrak"
+},
+"orig": {
+"type": "literal",
+"xml:lang": "cs",
+"value": "Přízrak"
+},
+"work": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3334725"
+},
+"isbn": {
+"type": "literal",
+"value": "978-80-7662-368-2"
+},
+"d": {
+"type": "literal",
+"value": "2022-01-01T00:00:00Z"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q3331189"
+}
+}
+]
+}
+}

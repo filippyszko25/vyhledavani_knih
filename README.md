@@ -52,6 +52,9 @@ Bez klíče Google Books neodpovídá vůbec (sdílený limit pro dotazy bez kl�
 4. Do `kniha.service` odkomentuj řádek `GOOGLE_BOOKS_API_KEY=...`, vlož klíč a
    `sudo systemctl daemon-reload && sudo systemctl restart kniha`
 
+## Testy
+`python3 -m unittest discover -s tests -v` (bez internetu, s uloženými daty z Wikidat).
+
 ## Když něco nefunguje
 Otevři `http://kniha.mojelan.cz/api/diagnostika` – ukáže, jestli se server dostane na Open Library,
 Wikidata a Google Books, a jestli je nastavený klíč a kontakt.
