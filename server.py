@@ -699,6 +699,14 @@ def wd_similar(autor, ans, notes):
     genres, countries, langs = ids("P136"), ids("P27"), ids("P1412")
     if not genres:
         return None
+    books = wd_books_by_genres(genres, lang, me, countries, langs)
+    for b in books:
+        b["reasons"] = [f"podobné jako {autor}"]
+    return books
+
+
+def wd_books_by_genres(genres, lang, me=None, countries=(), langs=()):
+    """Autoři píšící v daných žánrech (Wikidata, fulltext – rychlé) a jejich česky vydané knihy."""
     jobs = "|".join(f"P106={q}" for q in WRITER_JOBS)
     g = "|".join(f"P136={x}" for x in genres)
     searches = []
@@ -710,25 +718,83 @@ def wd_similar(autor, ans, notes):
     cands = []
     for sq in searches:
         data = fetch_json("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(
-            {"action": "query", "generator": "search", "gsrsearch": sq, "gsrlimit": "15", "prop": "entityterms",
+            {"action": "query", "generator": "search", "gsrsearch": sq, "gsrlimit": "30", "prop": "entityterms",
              "wbetterms": "label", "wbetlanguage": "cs", "format": "json"}))
         for p in sorted((data.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99)):
             label = ((p.get("entityterms") or {}).get("label") or [None])[0]
             if label and p["title"] != me and p["title"] not in [c[0] for c in cands]:
                 cands.append((p["title"], label))
     if not cands:
-        return None
+        return []
     # pár autorů z čela seznamu + trocha náhody, ať „Ukaž jiné“ dává jiné knihy
-    top = cands[:6] + random.sample(cands[6:20], min(4, len(cands[6:20])))
+    top = cands[:5] + random.sample(cands[5:30], min(5, len(cands[5:30])))
     rows = wd_rows([q for q, _ in top])
     names = dict(top)
     books = []
     for q in names:
         works = wd_group_works([r for r in rows if r.get("a") == q], lang)
         books += wd_works_to_books(works, lang, names, None, recent_untranslated=False)
-    for b in books:
-        b["reasons"] = [f"podobné jako {autor}"]
     return books
+
+
+GENRE_WD = {
+    "fantasy": ["Q132311"], "scifi": ["Q24925"], "detektivka": ["Q186424", "Q5937792", "Q20664530"],
+    "thriller": ["Q182015"], "romantika": ["Q858330"], "historicky": ["Q1196408", "Q192239"],
+    "horor": ["Q193606", "Q16575965"], "humor": ["Q121389176", "Q2561390", "Q40831"], "klasika": ["Q8261"],
+    "zivotopis": ["Q36279"], "naucna": ["Q1129795"], "rozvoj": ["Q3739522"],
+    "dobrodruzne": ["Q319226", "Q21802675"], "mladez": ["Q1233720", "Q131539"],
+}
+
+
+def pick_and_format(books, ans, notes, n=3):
+    """Z každého autora nejvýš jedna kniha, náhodně; období a „už jsem četl“ se dodrží."""
+    this_year = date.today().year
+    skip = set(ans.get("vynechat") or [])
+    books = [b for b in books if b["id"] not in skip and era_ok(b["year"], ans.get("obdobi"), this_year)]
+    random.shuffle(books)
+    picked, used = [], set()
+    for b in books:
+        a = tuple(b["authors"])
+        if a in used:
+            continue
+        used.add(a)
+        picked.append(b)
+        if len(picked) == n:
+            break
+    return picked, len(books)
+
+
+def format_wd(b):
+    why = list(b.get("reasons") or [])
+    if b.get("year"):
+        why.append(f"poprvé vydáno {b['year']}" if b.get("first_pub") else f"česky vydáno {b['year']}")
+    if b.get("orig_title"):
+        why.append(f"originál: {b['orig_title']}")
+    return {"id": b["id"], "title": b["title"], "authors": b["authors"], "year": b["year"], "pages": None,
+            "description": "", "cover": b.get("cover"), "covers": b.get("covers") or [], "link": b["link"],
+            "source": "Wikidata", "reasons": why,
+            "dbk_link": dbk_link(b["title"], b["authors"], b.get("isbn"), b.get("dbk_id"))}
+
+
+def genre_list(ans, notes):
+    """Doporučení podle žánru z Wikidat – funguje i bez Google Books."""
+    zanry = ans.get("zanry") or random.sample(["detektivka", "fantasy", "scifi", "historicky", "humor", "thriller"], 2)
+    books = []
+    with ThreadPoolExecutor(max_workers=4) as ex:  # žánry souběžně, každý dotaz trvá pár sekund
+        futures = {z: ex.submit(wd_books_by_genres, GENRE_WD[z], ans.get("jazyk", "cs")) for z in zanry}
+        for z, f in futures.items():
+            try:
+                found = f.result()
+            except SourceError as e:
+                notes.append(f"Wikidata teď nefungují ({e}).")
+                continue
+            for b in found:
+                b["reasons"] = [f"žánr {GENRES[z]['label']}"]
+            books += found
+    picked, total = pick_and_format(books, ans, notes)
+    if books and not picked:
+        notes.append("Ve zvoleném období jsem nic nenašel, zkus jiné období.")
+    return [format_wd(b) for b in picked], total
 
 
 def similar_list(ans):
@@ -743,18 +809,7 @@ def similar_list(ans):
         return None
     this_year = date.today().year
     skip = set(ans.get("vynechat") or [])
-    books = [b for b in books if b["id"] not in skip and era_ok(b["year"], era, this_year)]
-    # z každého autora nejvýš jednu knihu, náhodně
-    random.shuffle(books)
-    picked, used = [], set()
-    for b in books:
-        a = tuple(b["authors"])
-        if a in used:
-            continue
-        used.add(a)
-        picked.append(b)
-        if len(picked) == 3:
-            break
+    picked, _ = pick_and_format(books, ans, notes)
     # k podobným přidej jednu z nejnovějších knih samotného autora (česky vydanou)
     try:
         own = wikidata_author_books(autor, ans.get("jazyk", "cs"), [], ans.get("autor_qid")) or []
@@ -768,17 +823,7 @@ def similar_list(ans):
         b["authors"] = [autor]
         b["reasons"] = [f"novější kniha od {autor}"]
         picked.insert(0, b)
-    out = []
-    for b in picked:
-        why = list(b.get("reasons") or [])
-        if b.get("year"):
-            why.append(f"poprvé vydáno {b['year']}" if b.get("first_pub") else f"česky vydáno {b['year']}")
-        if b.get("orig_title"):
-            why.append(f"originál: {b['orig_title']}")
-        out.append({"id": b["id"], "title": b["title"], "authors": b["authors"], "year": b["year"], "pages": None,
-                    "description": "", "cover": b.get("cover"), "covers": b.get("covers") or [], "link": b["link"],
-                    "source": "Wikidata", "reasons": why,
-                    "dbk_link": dbk_link(b["title"], b["authors"], b.get("isbn"), b.get("dbk_id"))})
+    out = [format_wd(b) for b in picked]
     if not out:
         notes.append("Ve zvoleném období jsem podobné knihy nenašel.")
     return {"books": out, "source": "Wikidata", "notes": notes, "candidates": len(books)}
@@ -937,6 +982,12 @@ def recommend(ans):
             used = name
             break
         notes.append(f"{name} nic nenašel." if not jeho else f"{name} nemá od autora „{autor}“ žádné knihy.")
+
+    if not books and not jeho:
+        wd_books, total = genre_list(ans, notes)
+        if wd_books:
+            notes[:] = [n for n in notes if "Google" not in n and "Open Library" not in n]
+            return {"books": wd_books, "source": "Wikidata", "notes": notes, "candidates": total}
 
     this_year = date.today().year
     skip = set(ans.get("vynechat") or [])

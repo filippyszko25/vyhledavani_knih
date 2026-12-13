@@ -190,6 +190,29 @@ class TestBezAutora(Base):
         self.assertTrue(all(b["year"] >= server.date.today().year - 5 for b in r["books"]))
 
 
+class TestZanrBezGooglu(Base):
+    """Na Pi teď Google ani Open Library nejdou – žánr musí fungovat přes Wikidata."""
+
+    def test_detektivka(self):
+        r = self.rec(zanry=["detektivka"])
+        self.assertEqual(r["source"], "Wikidata")
+        self.assertEqual(len(r["books"]), 3)
+        self.assertEqual(len({tuple(b["authors"]) for b in r["books"]}), 3)
+        self.assertTrue(all("žánr detektivka" in b["reasons"] for b in r["books"]))
+        self.assertTrue(any("P136%3DQ186424" in c for c in self.net.calls))
+
+    def test_bez_odpovedi(self):
+        self.assertTrue(self.rec()["books"])
+
+    def test_obdobi(self):
+        r = self.rec(zanry=["detektivka"], obdobi="starsi")
+        self.assertTrue(r["books"])
+        self.assertTrue(all(b["year"] < 2000 for b in r["books"]))
+
+    def test_vsechny_zanry_maji_wikidata(self):
+        self.assertEqual(set(server.GENRE_WD), set(server.GENRES))
+
+
 class TestOdolnost(Base):
     net_args = {"wikidata": False}
 
