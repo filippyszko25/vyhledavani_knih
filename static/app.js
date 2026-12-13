@@ -65,7 +65,7 @@
       }
       const links = el("div", "odkazy");
       if (b.link) { const a = el("a", "", "Více (" + b.source + ")"); a.href = b.link; a.target = "_blank"; a.rel = "noopener"; links.append(a); }
-      const dbk = el("a", "", "Hledat na Databázi knih"); dbk.href = b.dbk_link; dbk.target = "_blank"; dbk.rel = "noopener"; links.append(dbk);
+      const dbk = el("a", "", "Otevřít na Databázi knih"); dbk.href = b.dbk_link; dbk.target = "_blank"; dbk.rel = "noopener"; links.append(dbk);
       const read = el("button", "", "Už jsem četl/a");
       read.type = "button";
       read.onclick = () => { save([...load(), b.id]); card.remove(); };

@@ -3,7 +3,7 @@
 Webová stránka, která se zeptá na 7 otázek (žánr, nálada, délka, stáří knihy, jazyk, téma,
 oblíbený autor – s našeptávačem, buď jeho knihy, nebo podobný styl)
 a doporučí 3 knihy. Data bere z **Google Books API** (dobré pokrytí českých knih),
-a když Google nefunguje, z **Open Library**. U každé knihy je odkaz „Hledat na Databázi knih“.
+a když Google nefunguje, z **Open Library**. U každé knihy je odkaz „Otevřít na Databázi knih“.
 
 Potřebuje jen **Python 3.9+**, žádné další balíčky. Na Raspberry Pi OS už je.
 
@@ -42,8 +42,9 @@ sudo nginx -t && sudo systemctl reload nginx
 Doména musí mířit na Raspberry (DNS / router). HTTPS: `sudo apt install certbot python3-certbot-nginx && sudo certbot --nginx -d kniha.mojelan.cz`.
 Pokud už na Pi máš jiný reverzní proxy (Caddy, Apache…), stačí přesměrovat doménu na `127.0.0.1:8080`.
 
-## 4. Klíč Google Books API (doporučeno, zdarma)
-Bez klíče Google povoluje jen omezený počet dotazů. S klíčem je limit 1 000 dotazů denně zdarma
+## 4. Klíč Google Books API (nutný, zdarma)
+Bez klíče Google Books neodpovídá vůbec (sdílený limit pro dotazy bez klíče je 0), takže by chyběly
+české názvy i popisy a stránka by brala jen originální názvy z Open Library. S klíčem je limit 1 000 dotazů denně zdarma
 (a server si výsledky pamatuje 24 hodin, takže to bohatě stačí).
 1. https://console.cloud.google.com → nový projekt
 2. „APIs & Services → Library“ → zapni **Books API**
@@ -66,6 +67,11 @@ Bez klíče Google povoluje jen omezený počet dotazů. S klíčem je limit 1 0
   („nesbo“ najde Jo Nesbø). I bez výběru ze seznamu se ručně napsané jméno zkusí dohledat.
 - **Podobný styl autora**: server si stáhne knihy autora, vezme jejich kategorie a typická slova z popisů
   a hledá jiné knihy s podobnými tématy. Je to přibližné – „styl“ v pravém smyslu z databáze nevyčteme.
+
+## Odkaz na Databázi knih
+Odkaz „Otevřít na Databázi knih“ vede přes DuckDuckGo (`!ducky site:databazeknih.cz název autor`),
+které tvůj prohlížeč rovnou přesměruje na stránku knihy. Server Databázi knih nikdy nestahuje.
+Výjimečně může skončit na jiném vydání nebo jiné knize se stejným názvem.
 
 ## Proč ne přímo Databáze knih
 databazeknih.cz nemá veřejné API a podmínky užití automatické stahování nepovolují;

@@ -370,85 +370,95 @@ def title_key(t):
     return re.sub(r"[^a-z0-9 ]", "", fold((t or "").split(":")[0])).strip()
 
 
-def author_all_books(autor, lang, notes):
-    """Kompletní seznam děl autora, každé dílo jen jednou.
-    Open Library dává seznam děl (a český název, pokud česky vyšlo), Google Books doplní popisy a obálky."""
-    works = {}
-    lang3 = {"cs": "cze", "en": "eng"}.get(lang)
-    key = ol_author_key(autor)
-    q = f"author_key:{key}" if key else f'author:"{autor}"'
-    try:
-        for page in (1, 2):
-            params = {"q": q, "fields": OL_FIELDS, "limit": "100", "page": str(page), "sort": "old"}
-            docs = fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(params)).get("docs", [])
-            for d in docs:
-                if d.get("key") and d.get("title") and (key or any(name_matches(a, autor) for a in d.get("author_name") or [])):
-                    works[d["key"]] = {
-                        "id": "ol:" + d["key"], "title": d["title"], "orig_title": None,
-                        "authors": d.get("author_name") or [autor], "year": d.get("first_publish_year"),
-                        "pages": d.get("number_of_pages_median"), "description": "", "categories": [],
-                        "rating": d.get("ratings_average"), "ratings_count": d.get("ratings_count") or 0,
-                        "cover": f"https://covers.openlibrary.org/b/id/{d['cover_i']}-M.jpg" if d.get("cover_i") else None,
-                        "link": "https://openlibrary.org" + d["key"], "in_lang": None, "source": "Open Library",
-                    }
-            if len(docs) < 100:
-                break
-        if lang3 and works:
-            params = {"q": q, "fields": OL_WORK_FIELDS, "limit": "100", "language": lang3}
-            for d in fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(params)).get("docs", []):
-                w = works.get(d.get("key"))
-                if not w:
-                    continue
-                w["in_lang"] = True
-                eds = (d.get("editions") or {}).get("docs") or []
-                if eds and eds[0].get("title") and title_key(eds[0]["title"]) != title_key(w["title"]):
-                    w["orig_title"], w["title"] = w["title"], eds[0]["title"]
-                if eds and eds[0].get("cover_i"):
-                    w["cover"] = f"https://covers.openlibrary.org/b/id/{eds[0]['cover_i']}-M.jpg"
-            for w in works.values():
-                if w["in_lang"] is None:
-                    w["in_lang"] = False
-    except SourceError as e:
-        notes.append(f"Open Library teď nefunguje ({e}).")
+def dbk_link(title, authors):
+    """Přímý odkaz na knihu v Databázi knih. Stránku nestahujeme: odkaz vede přes DuckDuckGo
+    („!ducky“ = otevři první výsledek), které prohlížeč rovnou přesměruje na stránku knihy."""
+    last = (authors[0].split()[-1] if authors else "")
+    q = f"!ducky site:databazeknih.cz {title.split(':')[0]} {last}".strip()
+    return "https://duckduckgo.com/?q=" + urllib.parse.quote_plus(q)
 
-    # Google Books: popisy, obálky a české tituly, které Open Library nezná
-    by_title = {}
-    for w in works.values():
-        for t in (w["title"], w["orig_title"]):
-            if t:
-                by_title.setdefault(title_key(t), w)
-    for lr in ([lang] if lang in ("cs", "en") else []) + ["jedno"]:
-        for start in range(0, 200, 40):
-            params = {"q": f'inauthor:"{autor}"', "printType": "books", "maxResults": "40", "startIndex": str(start)}
-            if lr in ("cs", "en"):
-                params["langRestrict"] = lr
+
+def author_all_books(autor, lang, notes):
+    """Všechna díla autora, každé jednou.
+    Česky/anglicky: hlavní zdroj jsou vydání v daném jazyce z Google Books (název + popis),
+    doplněná o díla, u kterých Open Library zná vydání v tom jazyce. Jinak seznam děl z Open Library."""
+    lang3 = {"cs": "cze", "en": "eng"}.get(lang)
+    found, google_ok = {}, False
+
+    def put(b):
+        tk = title_key(b["title"])
+        if not tk:
+            return
+        old = found.get(tk)
+        if not old:
+            found[tk] = b
+        else:  # stejná kniha v jiném vydání: doplň chybějící údaje, rok nech nejstarší
+            for f in ("description", "pages", "cover", "orig_title"):
+                if not old.get(f) and b.get(f):
+                    old[f] = b[f]
+            if b.get("year") and (not old.get("year") or b["year"] < old["year"]):
+                old["year"] = b["year"]
+
+    # 1) Google Books – vydání ve zvoleném jazyce
+    if lang3:
+        for start in range(0, 240, 40):
+            params = {"q": f'inauthor:"{autor}"', "printType": "books", "maxResults": "40",
+                      "startIndex": str(start), "langRestrict": lang}
             if GOOGLE_KEY:
                 params["key"] = GOOGLE_KEY
             try:
                 items = fetch_json("https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(params)).get("items") or []
-            except SourceError:
+            except SourceError as e:
+                notes.append(f"Google Books teď nefunguje ({e})" + ("" if GOOGLE_KEY else " – chybí klíč API, bez něj Google neodpovídá") + ".")
                 break
+            google_ok = True
             for it in items:
                 b = google_to_book(it, {})
-                if not b or not by_author(b, autor):
-                    continue
-                tk = title_key(b["title"])
-                w = by_title.get(tk)
-                if w:
-                    for f in ("description", "pages", "cover"):
-                        if not w.get(f) and b.get(f):
-                            w[f] = b[f]
-                    if w["link"] and w["source"] == "Open Library" and b["description"]:
-                        w["link"] = b["link"]
-                    if lr == lang:
-                        w["in_lang"] = True
-                elif lr == lang or not lang3:
-                    # dílo, které v Open Library chybí (jen ve zvoleném jazyce, ať nemáme duplicity v cizích jazycích)
+                if b and by_author(b, autor) and (b.get("language") in (None, lang)):
                     b.update(orig_title=None, in_lang=True)
-                    works[b["id"]] = by_title[tk] = b
+                    put(b)
             if len(items) < 40:
                 break
-    return list(works.values())
+
+    # 2) Open Library – seznam děl (+ vydání ve zvoleném jazyce)
+    key = ol_author_key(autor)
+    q = f"author_key:{key}" if key else f'author:"{autor}"'
+    try:
+        if lang3:
+            params = {"q": f"{q} language:{lang3}", "lang": lang, "limit": "100",
+                      "fields": OL_FIELDS + ",editions,editions.title,editions.language,editions.cover_i"}
+            for d in fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(params)).get("docs", []):
+                eds = (d.get("editions") or {}).get("docs") or []
+                ed = next((e for e in eds if lang3 in (e.get("language") or [])), None)
+                if not ed or not ed.get("title"):
+                    continue
+                cover = ed.get("cover_i") or d.get("cover_i")
+                put({"id": "ol:" + d["key"], "title": ed["title"],
+                     "orig_title": d["title"] if title_key(d["title"]) != title_key(ed["title"]) else None,
+                     "authors": d.get("author_name") or [autor], "year": d.get("first_publish_year"),
+                     "pages": d.get("number_of_pages_median"), "description": "",
+                     "cover": f"https://covers.openlibrary.org/b/id/{cover}-M.jpg" if cover else None,
+                     "link": "https://openlibrary.org" + d["key"], "in_lang": True, "source": "Open Library"})
+        if not lang3 or not google_ok:
+            # bez jazyka (nebo když Google nejede): všechna díla v originále
+            for page in (1, 2):
+                params = {"q": q, "fields": OL_FIELDS, "limit": "100", "page": str(page), "sort": "old"}
+                docs = fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(params)).get("docs", [])
+                for d in docs:
+                    if d.get("key") and d.get("title") and (key or any(name_matches(a, autor) for a in d.get("author_name") or [])):
+                        put({"id": "ol:" + d["key"], "title": d["title"], "orig_title": None,
+                             "authors": d.get("author_name") or [autor], "year": d.get("first_publish_year"),
+                             "pages": d.get("number_of_pages_median"), "description": "",
+                             "cover": f"https://covers.openlibrary.org/b/id/{d['cover_i']}-M.jpg" if d.get("cover_i") else None,
+                             "link": "https://openlibrary.org" + d["key"], "in_lang": None if not lang3 else False,
+                             "source": "Open Library"})
+                if len(docs) < 100:
+                    break
+            if lang3 and not google_ok:
+                notes.append("Bez Google Books mám jen originální názvy z Open Library, české názvy a popisy doplním, až Google pojede.")
+    except SourceError as e:
+        notes.append(f"Open Library teď nefunguje ({e}).")
+    return list(found.values())
 
 
 def author_list(ans):
@@ -467,16 +477,16 @@ def author_list(ans):
     for b in sorted(books, key=lambda b: (b["year"] or 9999, fold(b["title"]))):
         why = []
         if b.get("year"):
-            why.append(f"poprvé vydáno {b['year']}" if b["source"] == "Open Library" else f"vydáno {b['year']}")
+            why.append(f"rok {b['year']}")
         if b.get("orig_title"):
             why.append(f"originál: {b['orig_title']}")
         if jazyk and b.get("in_lang") is False:
-            why.append(f"{jazyk} jsem nenašel")
+            why.append(f"originální název, {jazyk} jsem nenašel")
         out.append({
             "id": b["id"], "title": b["title"], "authors": b["authors"], "year": b["year"], "pages": b.get("pages"),
             "description": (b.get("description") or "")[:700], "cover": b.get("cover"), "link": b.get("link"),
             "source": b["source"], "reasons": why,
-            "dbk_link": "https://www.databazeknih.cz/search?q=" + urllib.parse.quote(f"{b['title']} {autor.split()[-1]}"),
+            "dbk_link": dbk_link(b["title"], [autor]),
         })
     if not out:
         notes.append(f"Od autora „{autor}“ jsem žádné knihy nenašel.")
@@ -604,7 +614,7 @@ def recommend(ans):
         sc, why = score(b, ans, profile)
         b = dict(b, reasons=why, description=b["description"][:700])
         b.pop("via", None)
-        b["dbk_link"] = "https://www.databazeknih.cz/search?q=" + urllib.parse.quote(b["title"])
+        b["dbk_link"] = dbk_link(b["title"], b["authors"])
         scored.append((sc, b))
     scored.sort(key=lambda x: x[0], reverse=True)
     if len(scored) < 3 and dropped_era:
@@ -693,6 +703,8 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    if not GOOGLE_KEY:
+        print("POZOR: chybí GOOGLE_BOOKS_API_KEY. Google Books bez klíče neodpovídá, české názvy a popisy nebudou (viz README).")
     print(f"Doporučovač knih běží na http://{HOST}:{PORT}  (Google API klíč: {'ano' if GOOGLE_KEY else 'ne'})")
     try:
         srv.serve_forever()
