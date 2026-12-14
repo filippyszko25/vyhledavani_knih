@@ -344,6 +344,34 @@ class TestRokPrvnihoVydani(unittest.TestCase):
         self.assertEqual(len(calls), 3)
 
 
+class TestGoogleDoplneni(unittest.TestCase):
+    def setUp(self):
+        self._f, self._k = server.fetch_json, server.GOOGLE_KEY
+        server.GOOGLE_KEY = "testovaci-klic"
+
+    def tearDown(self):
+        server.fetch_json, server.GOOGLE_KEY = self._f, self._k
+
+    def test_obalka_a_popis_rok_zustava(self):
+        server.fetch_json = lambda url, **k: {"items": [
+            {"id": "x", "volumeInfo": {"title": "Jiná kniha", "imageLinks": {"thumbnail": "http://g/jina.jpg"}}},
+            {"id": "y", "volumeInfo": {"title": "Bílá nemoc", "publishedDate": "2022", "description": "Hra o epidemii.",
+                                       "imageLinks": {"thumbnail": "http://g/bila.jpg"}}}]}
+        b = {"id": "wd:Q1", "title": "Bílá nemoc", "authors": ["Karel Čapek"], "year": 1937, "first_pub": True,
+             "covers": ["https://covers.openlibrary.org/b/isbn/1-M.jpg"], "link": "x", "source": "Wikidata"}
+        server.google_enrich([b])
+        out = server.format_wd(b)
+        self.assertEqual(out["year"], 1937)
+        self.assertIn("poprvé vydáno 1937", out["reasons"])
+        self.assertTrue(out["covers"][0].startswith("https://books.google") or "bila" in out["covers"][0])
+        self.assertEqual(out["description"], "Hra o epidemii.")
+
+    def test_bez_klice_nic(self):
+        server.GOOGLE_KEY = ""
+        server.fetch_json = lambda url, **k: self.fail("bez klíče se Google nevolá")
+        server.google_enrich([{"title": "X", "authors": ["Y"]}])
+
+
 class TestObalka(unittest.TestCase):
     def setUp(self):
         server._cover_cache.clear()

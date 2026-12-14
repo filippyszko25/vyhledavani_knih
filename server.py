@@ -957,9 +957,39 @@ def format_wd(b):
     if b.get("orig_title"):
         why.append(f"originál: {b['orig_title']}")
     return {"id": b["id"], "title": b["title"], "authors": b["authors"], "year": b["year"], "pages": None,
-            "description": "", "cover": b.get("cover"), "covers": b.get("covers") or [], "link": b["link"],
+            "description": (b.get("description") or "")[:700], "cover": b.get("cover"), "covers": b.get("covers") or [], "link": b["link"],
             "source": "Wikidata", "reasons": why,
             "dbk_link": dbk_link(b["title"], b["authors"], b.get("isbn"), b.get("dbk_id"))}
+
+
+def google_enrich(books):
+    """S klíčem doplní z Google Books obálku a popis (rok necháváme z Wikidat = první vydání)."""
+    if not GOOGLE_KEY or not books:
+        return books
+
+    def one(b):
+        sur = (b.get("authors") or [""])[0].split()[-1:] or [""]
+        q = f'intitle:"{b["title"].split(":")[0]}"' + (f' inauthor:"{sur[0]}"' if sur[0] else "")
+        try:
+            data = fetch_json("https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(
+                {"q": q, "langRestrict": "cs", "maxResults": "5", "key": GOOGLE_KEY}), timeout=8)
+        except SourceError:
+            return
+        for it in data.get("items") or []:
+            g = google_to_book(it, {})
+            if not g or title_key(g["title"]) != title_key(b["title"]):
+                continue
+            if g.get("description") and not b.get("description"):
+                b["description"] = g["description"]
+            if g.get("cover"):
+                b["covers"] = [g["cover"]] + [c for c in (b.get("covers") or []) if c != g["cover"]]
+                b["cover"] = g["cover"]
+            if b.get("description") and b.get("cover"):
+                return
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(one, books))
+    return books
 
 
 def genre_list(ans, notes):
@@ -980,7 +1010,7 @@ def genre_list(ans, notes):
     picked, total = pick_and_format(books, ans, notes)
     if books and not picked:
         notes.append("Ve zvoleném období jsem nic nenašel, zkus jiné období.")
-    return [format_wd(b) for b in picked], total
+    return [format_wd(b) for b in google_enrich(picked)], total
 
 
 def similar_list(ans):
@@ -1010,7 +1040,7 @@ def similar_list(ans):
         b["authors"] = [autor]
         b["reasons"] = [f"novější kniha od {autor}"]
         picked.insert(0, b)
-    out = [format_wd(b) for b in picked]
+    out = [format_wd(b) for b in google_enrich(picked)]
     if not out:
         notes.append("Ve zvoleném období jsem podobné knihy nenašel.")
     return {"books": out, "source": "Wikidata", "notes": notes, "candidates": len(books)}
@@ -1147,9 +1177,10 @@ def recommend(ans):
             return res
     podobne = bool(autor) and not jeho
     books, used, notes, profile = [], None, [], None
-    if not GOOGLE_KEY:
-        # bez klíče Google Books neodpovídá; Wikidata znají žánry spolehlivěji než Open Library
-        # (ta za „detektivku“ dávala i Harryho Pottera) – Open Library jen jako záloha
+    if not podobne:
+        # Wikidata znají žánry spolehlivěji (Open Library za „detektivku“ dávala i Harryho Pottera)
+        # a dávají rok prvního vydání; Google Books (s klíčem) doplní obálky a popisy.
+        # Google Books / Open Library jen jako záloha.
         wd_books, total = genre_list(ans, notes)
         if wd_books:
             return {"books": wd_books, "source": "Wikidata", "notes": notes, "candidates": total}
@@ -1178,7 +1209,7 @@ def recommend(ans):
             break
         notes.append(f"{name} nic nenašel." if not jeho else f"{name} nemá od autora „{autor}“ žádné knihy.")
 
-    if not books and not jeho and GOOGLE_KEY:
+    if not books and not jeho and podobne:
         wd_books, total = genre_list(ans, notes)
         if wd_books:
             notes[:] = [n for n in notes if "Google" not in n and "Open Library" not in n]
