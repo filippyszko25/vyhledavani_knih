@@ -18,7 +18,8 @@ const pick=async(txt)=>{i.value=txt;i.dispatchEvent(new w.Event("input"));await 
  await pick("capek"); await sleep(50);
  console.log("2 (auto):",bodies.length,bodies.at(-1).autor,bodies.at(-1).autor_qid, w.document.getElementById("nadpis").textContent);
  const img=w.document.querySelector(".kniha img"); img.onerror(); console.log("cover fallback:", img.src);
- img.onerror(); await sleep(20); console.log("cover OL search:", img.src);
- if(!img.src.endsWith("/b/id/42-M.jpg")) {console.log("FAIL");process.exit(1)}
+ img.onerror(); console.log("cover dohledání:", img.src);
+ if(!img.src.includes("api/obalka?t=T2&a=Karel")) {console.log("FAIL");process.exit(1)}
+ img.onerror(); if(w.document.querySelector(".kniha img")||!w.document.querySelector(".kniha .nocover")) {console.log("FAIL nocover");process.exit(1)}
  if(bodies.length!==2||bodies[1].autor_qid!=="Q155855") {console.log("FAIL");process.exit(1)} console.log("OK");
 })();

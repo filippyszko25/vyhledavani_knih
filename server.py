@@ -497,6 +497,39 @@ def dbk_resolve(title, surname, info=None):
     return url
 
 
+_cover_sem = threading.Semaphore(2)
+_cover_cache = {}
+
+
+def cover_lookup(title, author):
+    """Obálka podle názvu a autora z Open Library (poslední záloha, když žádné ISBN obálku nemá)."""
+    title, author = title.strip()[:120], author.strip()[:80]
+    if not title:
+        return None
+    key = (fold(title), fold(author))
+    hit = _cover_cache.get(key)
+    if hit and time.time() - hit[0] < CACHE_TTL:
+        return hit[1]
+    url = None
+    with _cover_sem:
+        for params in ({"title": title, "author": author}, {"q": f"{title} {author}"}):
+            try:
+                data = fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(
+                    dict(params, limit="10", fields="cover_i,author_name")), timeout=8)
+            except SourceError:
+                return None  # chybu si nepamatujeme
+            sur = fold(author.split()[-1]) if author else ""
+            c = next((d["cover_i"] for d in data.get("docs", []) if d.get("cover_i")
+                      and (not sur or any(sur in fold(a) for a in d.get("author_name") or []))), None)
+            if c:
+                url = f"https://covers.openlibrary.org/b/id/{c}-M.jpg"
+                break
+    if len(_cover_cache) > 5000:
+        _cover_cache.clear()
+    _cover_cache[key] = (time.time(), url)
+    return url
+
+
 def author_all_books(autor, lang, notes):
     """Všechna díla autora, každé jednou.
     Česky/anglicky: hlavní zdroj jsou vydání v daném jazyce z Google Books (název + popis),
@@ -1254,6 +1287,17 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001
                 self.log_error("Chyba hledání autora: %r", e)
                 return self._json(500, {"error": "Hledání autora selhalo."})
+        if path == "/api/obalka":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            url = cover_lookup((qs.get("t") or [""])[0], (qs.get("a") or [""])[0])
+            if not url:
+                return self._send(404, b"", "text/plain")
+            self.send_response(302)
+            self.send_header("Location", url)
+            self.send_header("Cache-Control", "max-age=86400")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
         if path == "/api/dbk":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             t, a = (qs.get("t") or [""])[0][:120], (qs.get("a") or [""])[0][:60]

@@ -167,7 +167,7 @@
 })();
 
 // Obálka: zkouší postupně adresy od serveru; když žádná nemá obrázek,
-// zeptá se ještě Open Library podle názvu a autora (jen pro tuhle knihu, jednou).
+// zeptá se ještě našeho serveru, který ji dohledá podle názvu a autora (jen pro tuhle knihu, jednou).
 function obalka(b) {
   const obalky = (b.covers && b.covers.length ? b.covers : [b.cover]).filter(Boolean);
   const img = document.createElement("img"); let i = 0, hledano = false;
@@ -178,14 +178,7 @@ function obalka(b) {
     if (i < obalky.length) { img.src = obalky[i++]; return; }
     if (hledano || !b.title) return nic();
     hledano = true;
-    const q = new URLSearchParams({ title: b.title, author: (b.authors || [])[0] || "", limit: "5", fields: "cover_i" });
-    fetch("https://openlibrary.org/search.json?" + q)
-      .then((r) => r.json())
-      .then((d) => {
-        const c = (d.docs || []).find((x) => x.cover_i);
-        if (c) img.src = "https://covers.openlibrary.org/b/id/" + c.cover_i + "-M.jpg"; else nic();
-      })
-      .catch(nic);
+    img.src = "api/obalka?" + new URLSearchParams({ t: b.title, a: (b.authors || [])[0] || "" });
   };
   img.onerror = dalsi;
   dalsi();

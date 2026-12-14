@@ -332,6 +332,34 @@ class TestRokPrvnihoVydani(unittest.TestCase):
         self.assertEqual(len(calls), 3)
 
 
+class TestObalka(unittest.TestCase):
+    def setUp(self):
+        server._cover_cache.clear()
+        self._orig = server.fetch_json
+
+    def tearDown(self):
+        server.fetch_json = self._orig
+
+    def test_dohleda_obalku_spravneho_autora(self):
+        calls = []
+
+        def fake(url, **k):
+            calls.append(url)
+            return {"docs": [{"cover_i": 1, "author_name": ["Hana Petráková"]}, {"author_name": ["Karel Čapek"]},
+                             {"cover_i": 7, "author_name": ["Karel Čapek"]}]}
+        server.fetch_json = fake
+        self.assertEqual(server.cover_lookup("Bílá nemoc", "Karel Čapek"), "https://covers.openlibrary.org/b/id/7-M.jpg")
+        server.cover_lookup("Bílá nemoc", "Karel Čapek")
+        self.assertEqual(len(calls), 1)  # podruhé z paměti
+
+    def test_chyba_neni_v_pameti(self):
+        def fake(url, **k):
+            raise server.SourceError("refused")
+        server.fetch_json = fake
+        self.assertIsNone(server.cover_lookup("Krakatit", "Karel Čapek"))
+        self.assertEqual(server._cover_cache, {})
+
+
 DBK_HTML = """<div><a href="/autori/jo-nesbo-1234">Jo Nesbø</a></div>
 <p><a href="/prehled-knihy/snehulak-misa-555"><img></a> <a href="/prehled-knihy/snehulak-misa-555">Sněhulák Míša</a>
 <span>2015, Hana Petráková</span></p>
