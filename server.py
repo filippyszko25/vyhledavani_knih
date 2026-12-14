@@ -77,8 +77,15 @@ def fetch_json(url, timeout=12):
             return hit[1]
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or "googleapis" in url:
+                raise
+            time.sleep(2)  # přetížení (víc dotazů naráz) – jednou zkusit znovu
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise SourceError(f"HTTP {e.code}") from e
     except (urllib.error.URLError, TimeoutError, ValueError) as e:
@@ -114,6 +121,14 @@ def era_ok(year, era, this_year):
     if era == "starsi":
         return year < 2000
     return True
+
+
+def book_era_ok(b, era, this_year):
+    """Jako era_ok, jen u knih z Wikidat bez známého prvního vydání (rok je jen nejstarší známé
+    vydání, třeba reedice) nevěříme, že jde o novinku – Waltari s vydáním 2022 není nová kniha."""
+    if era in ("novinka", "moderni") and b.get("source") == "Wikidata" and not b.get("first_pub"):
+        return False
+    return era_ok(b.get("year"), era, this_year)
 
 
 def norm(s):
@@ -713,7 +728,9 @@ def wd_group_works(rows, lang):
         for k in ("cs", "en", "work", "dbk", "ol", "img"):
             if r.get(k) and not it[k]:
                 it[k] = r[k]
-        if r.get("orig") and (not it["orig"] or r.get("orig_lang") != "cs"):
+        # víc názvů (P1476) v různých jazycích: přednost má angličtina, pak cokoli kromě češtiny
+        rank = lambda l: 2 if l == "en" else (0 if l == "cs" else 1)
+        if r.get("orig") and (not it["orig"] or rank(r.get("orig_lang")) > rank(it["orig_lang"])):
             it["orig"], it["orig_lang"] = r["orig"], r.get("orig_lang")
         if r.get("isbn"):
             it["isbn"].add(r["isbn"])
@@ -919,7 +936,7 @@ def pick_and_format(books, ans, notes, n=3):
     """Z každého autora nejvýš jedna kniha, náhodně; období a „už jsem četl“ se dodrží."""
     this_year = date.today().year
     skip = set(ans.get("vynechat") or [])
-    books = [b for b in books if b["id"] not in skip and era_ok(b["year"], ans.get("obdobi"), this_year)]
+    books = [b for b in books if b["id"] not in skip and book_era_ok(b, ans.get("obdobi"), this_year)]
     random.shuffle(books)
     picked, used = [], set()
     for b in books:
@@ -985,8 +1002,9 @@ def similar_list(ans):
     except SourceError:
         own = []
     own = [b for b in own if b.get("in_lang") is not False and b["id"] not in skip
-           and era_ok(b["year"], era, this_year) and b.get("year")]
-    newest = sorted(own, key=lambda b: b["year"], reverse=True)[:3]
+           and book_era_ok(b, era, this_year) and b.get("year")]
+    # přednost mají knihy se známým prvním vydáním (ne sborníky a reedice)
+    newest = sorted(own, key=lambda b: (bool(b.get("first_pub")), b["year"]), reverse=True)[:3]
     if newest:
         b = dict(random.choice(newest))
         b["authors"] = [autor]
@@ -1026,7 +1044,7 @@ def author_list(ans):
     else:
         books = author_all_books(autor, lang, notes)
     this_year = date.today().year
-    in_era = [b for b in books if era_ok(b["year"], era, this_year)]
+    in_era = [b for b in books if book_era_ok(b, era, this_year)]
     if era and era != "jedno" and books and not in_era:
         notes.append("Ve zvoleném období od autora nic není, ukazuji všechny jeho knihy.")
     elif len(in_era) < len(books):

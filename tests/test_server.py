@@ -321,6 +321,18 @@ class TestRokPrvnihoVydani(unittest.TestCase):
         b = server.wd_works_to_books([w], "cs", {"Q155855": "Karel Čapek"})[0]
         self.assertIn("nejstarší známé vydání 2018", server.format_wd(b)["reasons"])
 
+    def test_reedice_neni_novinka(self):
+        w = server.wd_group_works(self.EDS, "cs")[0]  # jen vydání 2018+, první vydání neznámé
+        b = server.wd_works_to_books([w], "cs", {"Q155855": "Karel Čapek"})[0]
+        self.assertFalse(server.book_era_ok(dict(b, year=server.date.today().year), "novinka", server.date.today().year))
+        self.assertTrue(server.book_era_ok(b, "jedno", server.date.today().year))
+
+    def test_originalni_nazev_anglicky(self):
+        rows = [{"w": "Q9", "a": "Q1", "type": "Q7725634", "cs": "Němý svědek", "wp": "1", "d": "1937-01-01T00:00:00Z",
+                 "orig": o, "orig_lang": l} for o, l in (("Dumb Witness", "en"), ("Poirot Perde uma Cliente", "pt"))]
+        for rr in (rows, rows[::-1]):
+            self.assertEqual(server.wd_group_works(rr, "cs")[0]["orig"], "Dumb Witness")
+
     def test_kazdy_autor_zvlast(self):
         calls = []
         orig = server.fetch_json
