@@ -25,7 +25,7 @@ def gbook(id_, title, author, year, lang="cs", desc="popis"):
                                        "description": desc, "language": lang, "pageCount": 300}}
 
 
-def row(w, a, cs=None, orig=None, year=None, typ="Q7725634", ol=None, links="3"):
+def row(w, a, cs=None, orig=None, year=None, typ="Q7725634", ol=None, links="3", perf=None, d_edition=None):
     b = {"w": {"value": "http://www.wikidata.org/entity/" + w}, "a": {"value": "http://www.wikidata.org/entity/" + a},
          "type": {"value": "http://www.wikidata.org/entity/" + typ}}
     if cs:
@@ -37,7 +37,9 @@ def row(w, a, cs=None, orig=None, year=None, typ="Q7725634", ol=None, links="3")
     if ol:
         b["ol"] = {"value": ol}
     if links is not None:
-        b["links"] = {"value": links}
+        b["wp"] = {"value": "1" if links != "0" else "0"}
+    if perf:
+        b["perf"] = {"value": f"{perf}-01-29T00:00:00Z"}
     return b
 
 
@@ -266,6 +268,55 @@ class TestHttp(Base):
                 urllib.request.urlopen(base + "/../server.py")
         finally:
             srv.shutdown()
+
+
+def ed(w, title, year, isbn, work=None):
+    r = {"w": w, "a": "Q155855", "type": "Q3331189", "cs": title, "orig": title, "orig_lang": "cs",
+         "d": f"{year}-01-01T00:00:00Z", "isbn": isbn, "wp": "0"}
+    if work:
+        r["work"] = work
+    return r
+
+
+class TestRokPrvnihoVydani(unittest.TestCase):
+    """Bílá nemoc (skutečná data Wikidat): hra má jen premiéru 1937, vydání jsou z let 2018–2022."""
+    PLAY = [{"w": "Q3562484", "a": "Q155855", "type": t, "cs": "Bílá nemoc", "orig": "Bílá nemoc", "orig_lang": "cs",
+             "perf": "1937-01-29T00:00:00Z", "wp": "1", "img": "http://commons.wikimedia.org/wiki/Special:FilePath/B%C3%ADl%C3%A1%20nemoc.jpg"}
+            for t in ("Q7725634", "Q2416176")]
+    EDS = [ed("Q122012014", "Bílá nemoc", 2018, "978-80-7546-146-9"),
+           ed("Q122050587", "Bílá nemoc", 2019, "978-80-7483-113-3"),
+           ed("Q122129630", "Bílá nemoc: drama o třech aktech ve čtrnácti obrazech", 2022, "978-80-277-1370-7")]
+
+    def test_premiera_je_prvni_vydani(self):
+        works = server.wd_group_works(self.PLAY + self.EDS, "cs")
+        self.assertEqual(len(works), 1)
+        self.assertEqual((works[0]["year"], works[0]["first_pub"]), (1937, True))
+        b = server.wd_works_to_books(works, "cs", {"Q155855": "Karel Čapek"})[0]
+        self.assertIn("poprvé vydáno 1937", server.format_wd(b)["reasons"])
+        self.assertTrue(any("commons.wikimedia.org" in c for c in b["covers"]))
+        self.assertGreaterEqual(len([c for c in b["covers"] if "/isbn/" in c]), 3)
+
+    def test_vydani_dila_ma_prednost_pred_vznikem(self):
+        rows = [{"w": "Q1", "a": "Q155855", "type": "Q7725634", "cs": "Krakatit", "wp": "1",
+                 "d": "1924-01-01T00:00:00Z", "inc": "1922-01-01T00:00:00Z"}, ed("Q2", "Krakatit", 2015, "978-1")]
+        w = server.wd_group_works(rows, "cs")[0]
+        self.assertEqual((w["year"], w["first_pub"]), (1924, True))
+
+    def test_bez_data_dila_nejstarsi_vydani(self):
+        w = server.wd_group_works(self.EDS, "cs")[0]
+        self.assertEqual((w["year"], w["first_pub"]), (2018, False))
+        b = server.wd_works_to_books([w], "cs", {"Q155855": "Karel Čapek"})[0]
+        self.assertIn("nejstarší známé vydání 2018", server.format_wd(b)["reasons"])
+
+    def test_kazdy_autor_zvlast(self):
+        calls = []
+        orig = server.fetch_json
+        server.fetch_json = lambda url, **k: calls.append(url) or {"results": {"bindings": []}}
+        try:
+            server.wd_rows(["Q1", "Q2", "Q3"])
+        finally:
+            server.fetch_json = orig
+        self.assertEqual(len(calls), 3)
 
 
 DBK_HTML = """<div><a href="/autori/jo-nesbo-1234">Jo Nesbø</a></div>

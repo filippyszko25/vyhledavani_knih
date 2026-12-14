@@ -49,14 +49,7 @@
     data.books.forEach((b) => {
       shown.push(b.id);
       const card = el("article", "kniha");
-      const obalky = (b.covers && b.covers.length ? b.covers : [b.cover]).filter(Boolean);
-      if (obalky.length) {
-        const img = el("img"); let i = 0;
-        img.alt = ""; img.loading = "lazy";
-        img.onerror = () => { i++; if (i < obalky.length) img.src = obalky[i]; else img.replaceWith(el("div", "nocover")); };
-        img.src = obalky[0];
-        card.append(img);
-      } else card.append(el("div", "nocover"));
+      card.append(obalka(b));
       const body = el("div");
       body.append(el("h3", "", b.title));
       body.append(el("div", "autor", [b.authors.join(", "), b.year].filter(Boolean).join(" · ")));
@@ -172,3 +165,29 @@
   document.getElementById("znovu").onclick = () => form.scrollIntoView({ behavior: "smooth" });
   document.getElementById("reset").onclick = () => { localStorage.removeItem(KEY); shown = []; };
 })();
+
+// Obálka: zkouší postupně adresy od serveru; když žádná nemá obrázek,
+// zeptá se ještě Open Library podle názvu a autora (jen pro tuhle knihu, jednou).
+function obalka(b) {
+  const obalky = (b.covers && b.covers.length ? b.covers : [b.cover]).filter(Boolean);
+  const img = document.createElement("img"); let i = 0, hledano = false;
+  const prazdna = () => { const d = document.createElement("div"); d.className = "nocover"; return d; };
+  img.alt = ""; img.loading = "lazy";
+  const nic = () => { if (img.isConnected) img.replaceWith(prazdna()); };
+  const dalsi = () => {
+    if (i < obalky.length) { img.src = obalky[i++]; return; }
+    if (hledano || !b.title) return nic();
+    hledano = true;
+    const q = new URLSearchParams({ title: b.title, author: (b.authors || [])[0] || "", limit: "5", fields: "cover_i" });
+    fetch("https://openlibrary.org/search.json?" + q)
+      .then((r) => r.json())
+      .then((d) => {
+        const c = (d.docs || []).find((x) => x.cover_i);
+        if (c) img.src = "https://covers.openlibrary.org/b/id/" + c.cover_i + "-M.jpg"; else nic();
+      })
+      .catch(nic);
+  };
+  img.onerror = dalsi;
+  dalsi();
+  return img;
+}

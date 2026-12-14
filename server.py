@@ -607,7 +607,7 @@ EDITION_TYPE = "Q3331189"
 SKIP_TYPES = {"Q277759", "Q1667921", "Q13442814", "Q49084", "Q5185279", "Q1371849",  # série, vědecký článek, povídka, báseň, sloupek
               "Q1980247", "Q191067", "Q5707594", "Q909887", "Q11022340"}  # kapitola, článek, novinový článek, črta, zpěv
 
-WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type ?ol ?links WHERE {
+WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?perf ?inc ?img ?type ?ol ?wp WHERE {
   VALUES ?a { %s }
   ?w wdt:P50 ?a ; wdt:P31 ?type .
   OPTIONAL { ?w rdfs:label ?cs FILTER(LANG(?cs)="cs") }
@@ -617,9 +617,14 @@ WD_QUERY = """SELECT ?w ?a ?cs ?en ?orig ?work ?dbk ?isbn ?d ?type ?ol ?links WH
   OPTIONAL { ?w wdt:P10386 ?dbk }
   OPTIONAL { ?w wdt:P212 ?isbn }
   OPTIONAL { ?w wdt:P577 ?d }
+  OPTIONAL { ?w wdt:P1191 ?perf }
+  OPTIONAL { ?w wdt:P571 ?inc }
+  OPTIONAL { ?w wdt:P18 ?img }
   OPTIONAL { ?w wdt:P648 ?ol }
-  OPTIONAL { ?w wikibase:sitelinks ?links }
-} LIMIT 5000"""
+  OPTIONAL { ?wpcs schema:about ?w ; schema:isPartOf <https://cs.wikipedia.org/> }
+  OPTIONAL { ?wpen schema:about ?w ; schema:isPartOf <https://en.wikipedia.org/> }
+  BIND(IF(BOUND(?wpcs) || BOUND(?wpen), "1", "0") AS ?wp)
+} LIMIT 8000"""
 
 
 def wd_author_ids(autor, qid=None):
@@ -633,6 +638,14 @@ def wd_author_ids(autor, qid=None):
 
 
 def wd_rows(qids):
+    """Řádky děl a vydání; každý autor zvlášť (souběžně), aby plodný autor neusekl ostatní limitem."""
+    qids = list(qids)
+    if len(qids) > 1:
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            parts = list(ex.map(lambda q: _safe_rows(q), qids))
+        if all(p is None for p in parts):
+            raise SourceError("Wikidata neodpovídají")
+        return [r for p in parts if p for r in p]
     q = WD_QUERY % " ".join("wd:" + x for x in qids)
     data = fetch_json("https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"format": "json", "query": q}), timeout=45)
     out = []
@@ -647,26 +660,35 @@ def wd_rows(qids):
     return out
 
 
+def _safe_rows(qid):
+    try:
+        return wd_rows([qid])
+    except SourceError:
+        return None
+
+
 def wd_group_works(rows, lang):
     """Z řádků Wikidat (díla + jednotlivá vydání) poskládá seznam děl, každé jednou."""
     items = {}
     for r in rows:
         it = items.setdefault(r["w"], {"id": r["w"], "a": r.get("a"), "types": set(), "cs": None, "en": None,
                                        "orig": None, "orig_lang": None, "work": None, "dbk": None, "ol": None,
-                                       "isbn": set(), "years": set(), "links": 0})
+                                       "isbn": set(), "years": set(), "perf": set(), "inc": set(),
+                                       "img": None, "wp": False})
         it["types"].add(r.get("type"))
-        for k in ("cs", "en", "work", "dbk", "ol"):
+        for k in ("cs", "en", "work", "dbk", "ol", "img"):
             if r.get(k) and not it[k]:
                 it[k] = r[k]
         if r.get("orig") and (not it["orig"] or r.get("orig_lang") != "cs"):
             it["orig"], it["orig_lang"] = r["orig"], r.get("orig_lang")
         if r.get("isbn"):
             it["isbn"].add(r["isbn"])
-        if r.get("links", "").isdigit():
-            it["links"] = max(it["links"], int(r["links"]))
-        y = parse_year(r.get("d"))
-        if y:
-            it["years"].add(y)
+        if r.get("wp") == "1":
+            it["wp"] = True
+        for src, dst in (("d", "years"), ("perf", "perf"), ("inc", "inc")):
+            y = parse_year(r.get(src))
+            if y:
+                it[dst].add(y)
     items = {k: v for k, v in items.items() if not (v["types"] & SKIP_TYPES) and (v["cs"] or v["en"] or v["orig"])}
 
     parent = {k: k for k in items}
@@ -710,11 +732,14 @@ def wd_group_works(rows, lang):
         en = next((m["en"] for m in wk if m["en"]), None)
         if not wk and not cz_eds:
             continue  # samotné cizojazyčné vydání bez díla – spíš šum
-        if not any(m["links"] or m["isbn"] or m["ol"] for m in members):
-            continue  # bez článku na Wikipedii, ISBN i záznamu v Open Library: povídka, fejeton, kapitola…
-        work_years = [y for m in wk for y in m["years"]]
-        years = work_years or [y for m in members for y in m["years"]]
+        if not any(m["wp"] or m["isbn"] or m["ol"] for m in members):
+            continue  # bez článku na české/anglické Wikipedii, ISBN i záznamu v Open Library: povídka, fejeton, kapitola…
+        # rok prvního vydání: vydání (P577) nebo premiéra (P1191) díla; jinak vznik díla (P571);
+        # jinak nejstarší známé vydání v jakémkoli jazyce
+        work_years = [y for m in wk for y in m["years"] | m["perf"]] or [y for m in wk for y in m["inc"]]
+        years = work_years or [y for m in members for y in m["years"] | m["perf"]]
         cz_isbn = sorted(((max(m["years"] or {0}), i) for m in cz_eds for i in m["isbn"]), reverse=True)
+        other_isbn = [i for m in members if m not in cz_eds for i in sorted(m["isbn"])]
         works.append({
             "qid": (wk[0] if wk else members[0])["id"],
             "cs": cs_title, "en": en, "orig": orig,
@@ -722,17 +747,26 @@ def wd_group_works(rows, lang):
             "year": min(years) if years else None, "first_pub": bool(work_years),
             "dbk": next((m["dbk"] for m in members if m["dbk"]), None),
             "isbn": cz_isbn[0][1] if cz_isbn else next((i for m in members for i in m["isbn"]), None),
+            "isbns": [i for _, i in cz_isbn[:3]] + other_isbn[:2],
+            "img": next((m["img"] for m in wk if m["img"]), None) or next((m["img"] for m in members if m["img"]), None),
             "ol": next((m["ol"] for m in wk if m["ol"]), None) or next((m["ol"] for m in members if m["ol"]), None),
             "a": members[0].get("a"),
         })
     return works
 
 
-def covers_for(isbn=None, ol=None):
-    """Kandidáti na obálku (prohlížeč zkouší postupně): české vydání podle ISBN, pak obálka díla z Open Library."""
+def covers_for(isbn=None, ol=None, isbns=(), img=None):
+    """Kandidáti na obálku (prohlížeč zkouší postupně): česká vydání podle ISBN, obrázek z Wikidat,
+    další vydání, obálka díla z Open Library."""
     out = []
-    if isbn:
-        out.append(f"https://covers.openlibrary.org/b/isbn/{isbn.replace('-', '')}-M.jpg?default=false")
+    for i in ([isbn] if isbn else []) + [x for x in isbns if x != isbn]:
+        u = f"https://covers.openlibrary.org/b/isbn/{i.replace('-', '')}-M.jpg?default=false"
+        if u not in out:
+            out.append(u)
+    if img:
+        name = urllib.parse.unquote(img.rsplit("/", 1)[-1])
+        out.insert(min(len(out), 3), "https://commons.wikimedia.org/wiki/Special:FilePath/"
+                   + urllib.parse.quote(name.replace(" ", "_")) + "?width=300")
     if ol:
         kind = "w" if ol.endswith("W") else "b"
         out.append(f"https://covers.openlibrary.org/{kind}/olid/{ol}-M.jpg?default=false")
@@ -758,7 +792,7 @@ def wd_works_to_books(works, lang, author_names, notes=None, recent_untranslated
             title = w["cs"] or w["orig"] or w["en"]
         if not title:
             continue
-        cov = covers_for(w["isbn"], w["ol"])
+        cov = covers_for(w["isbn"], w["ol"], w.get("isbns", ()), w.get("img"))
         out.append({
             "id": "wd:" + w["qid"], "title": title,
             "orig_title": w["orig"] if w["orig"] and title_key(w["orig"]) != title_key(title) else None,
@@ -868,7 +902,7 @@ def pick_and_format(books, ans, notes, n=3):
 def format_wd(b):
     why = list(b.get("reasons") or [])
     if b.get("year"):
-        why.append(f"poprvé vydáno {b['year']}" if b.get("first_pub") else f"česky vydáno {b['year']}")
+        why.append(f"poprvé vydáno {b['year']}" if b.get("first_pub") else f"nejstarší známé vydání {b['year']}")
     if b.get("orig_title"):
         why.append(f"originál: {b['orig_title']}")
     return {"id": b["id"], "title": b["title"], "authors": b["authors"], "year": b["year"], "pages": None,
@@ -970,7 +1004,7 @@ def author_list(ans):
         why = []
         if b.get("year"):
             why.append(f"poprvé vydáno {b['year']}" if b.get("first_pub") else
-                       (f"česky vydáno {b['year']}" if b.get("source") == "Wikidata" else f"rok {b['year']}"))
+                       (f"nejstarší známé vydání {b['year']}" if b.get("source") == "Wikidata" else f"rok vydání {b['year']}"))
         if b.get("orig_title"):
             why.append(f"originál: {b['orig_title']}")
         if jazyk and b.get("in_lang") is False:
