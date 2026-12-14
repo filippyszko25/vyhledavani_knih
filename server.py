@@ -527,19 +527,28 @@ def cover_lookup(title, author):
         return hit[1]
     url = None
     with _cover_sem:
-        if GOOGLE_KEY:  # české vydání z Google Books, když sedí název
+        if GOOGLE_KEY:  # české vydání z Google Books, když sedí název (a autor)
             sur = author.split()[-1] if author else ""
-            q = f'intitle:"{title.split(":")[0]}"' + (f' inauthor:"{sur}"' if sur else "")
-            try:
-                data = fetch_json("https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(
-                    {"q": q, "maxResults": "10", "key": GOOGLE_KEY}), timeout=8)
+            tk, fsur = title_key(title), fold(sur)
+            variants = [sur] + ([fsur] if sur and fsur != sur.lower() else [])  # Nesbø i Nesbo
+            for v in variants:
+                q = f'intitle:"{title.split(":")[0]}"' + (f' inauthor:"{v}"' if v else "")
+                try:
+                    data = fetch_json("https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(
+                        {"q": q, "maxResults": "10", "key": GOOGLE_KEY}), timeout=8)
+                except SourceError:
+                    break
                 for it in data.get("items") or []:
                     g = google_to_book(it, {})
-                    if g and g.get("cover") and title_key(g["title"]) == title_key(title):
+                    if not g or not g.get("cover"):
+                        continue
+                    gk = title_key(g["title"])
+                    by = any(fsur and fsur in fold(a) for a in g.get("authors") or [])
+                    if gk == tk or (by and gk.startswith(tk + " ")):  # „Pudlenka, aneb…“, „Kalendář (jak je rok dlouhý)“
                         url = g["cover"]
                         break
-            except SourceError:
-                pass
+                if url:
+                    break
         for params in ([] if url else ({"title": title, "author": author}, {"q": f"{title} {author}"})):
             try:
                 data = fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(
