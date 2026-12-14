@@ -440,6 +440,7 @@ def dbk_candidates(html, title, surname):
         out.append({"path": path, "slug": slug,
                     "autor_ok": bool(surname) and want_sur in block,
                     "nazev_ok": slug == want_slug,
+                    "nazev_konec": slug.endswith("-" + want_slug),  # se sérií: harry-hole-snehulak
                     "nazev_zacatek": slug.startswith(want_slug + "-"),
                     "text": block.strip()[:160]})
     return out
@@ -448,7 +449,7 @@ def dbk_candidates(html, title, surname):
 def dbk_pick(html, title, surname):
     """Jen kniha, u které sedí autor; přednost má přesný název. Jinak None (→ obyčejné hledání)."""
     cands = dbk_candidates(html, title, surname)
-    for key in ("nazev_ok", "nazev_zacatek"):
+    for key in ("nazev_ok", "nazev_konec", "nazev_zacatek"):
         for c in cands:
             if c["autor_ok"] and c[key]:
                 return DBK_BASE + c["path"]
@@ -1095,7 +1096,15 @@ def recommend(ans):
             return res
     podobne = bool(autor) and not jeho
     books, used, notes, profile = [], None, [], None
+    if not GOOGLE_KEY:
+        # bez klíče Google Books neodpovídá; Wikidata znají žánry spolehlivěji než Open Library
+        # (ta za „detektivku“ dávala i Harryho Pottera) – Open Library jen jako záloha
+        wd_books, total = genre_list(ans, notes)
+        if wd_books:
+            return {"books": wd_books, "source": "Wikidata", "notes": notes, "candidates": total}
     for name, search in SOURCES:
+        if name == "Google Books" and not GOOGLE_KEY:
+            continue
         try:
             if podobne:
                 profile = author_profile(autor, lang, search)
@@ -1118,7 +1127,7 @@ def recommend(ans):
             break
         notes.append(f"{name} nic nenašel." if not jeho else f"{name} nemá od autora „{autor}“ žádné knihy.")
 
-    if not books and not jeho:
+    if not books and not jeho and GOOGLE_KEY:
         wd_books, total = genre_list(ans, notes)
         if wd_books:
             notes[:] = [n for n in notes if "Google" not in n and "Open Library" not in n]

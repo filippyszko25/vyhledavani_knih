@@ -107,9 +107,12 @@ class Base(unittest.TestCase):
         self.net = FakeNet(**self.net_args)
         self._orig = server.fetch_json
         server.fetch_json = self.net
+        self._key = server.GOOGLE_KEY
+        server.GOOGLE_KEY = "testovaci-klic" if self.net_args.get("google") else ""
 
     def tearDown(self):
         server.fetch_json = self._orig
+        server.GOOGLE_KEY = self._key
 
     def rec(self, **ans):
         return server.recommend(server.clean_answers(ans))
@@ -198,6 +201,16 @@ class TestBezAutora(Base):
 
 
 class TestZanrBezGooglu(Base):
+    def test_open_library_jen_zaloha(self):
+        """Bez klíče má přednost Wikidata; Open Library (Harry Potter jako „detektivka“) se nepoužije."""
+        calls = []
+        net = self.net
+        server.fetch_json = lambda url, **k: calls.append(url) or net(url, **k)
+        r = self.rec(zanry=["detektivka"])
+        self.assertEqual(r["source"], "Wikidata")
+        self.assertFalse([u for u in calls if "openlibrary.org" in u or "googleapis" in u])
+        self.assertFalse([n for n in r["notes"] if "Google" in n])
+
     """Na Pi teď Google ani Open Library nejdou – žánr musí fungovat přes Wikidata."""
 
     def test_detektivka(self):
@@ -325,6 +338,8 @@ DBK_HTML = """<div><a href="/autori/jo-nesbo-1234">Jo Nesbø</a></div>
 <p><a href="https://www.databazeknih.cz/knihy/levhart-777">Levhart</a> <span>1964, Victor Stafford Reid</span></p>
 <p><a href="/prehled-knihy/snehulak-62049">Sněhulák</a> <span>2008, Jo Nesbø</span></p>
 <p><a href="/knihy/levhart-888">Levhart</a> <span>2010, Jo Nesbø</span></p>
+<p><a href="/prehled-knihy/harry-hole-zatmeni-4242">Zatmění</a> <span>2022, Jo Nesbø</span></p>
+<p><a href="/prehled-knihy/stmivani-zatmeni-4343">Zatmění</a> <span>2007, Stephenie Meyer</span></p>
 <p><a href="/knihy/netopyr-harry-hole-1-999">Netopýr (Harry Hole 1)</a> <span>1997, Jo Nesbø</span></p>"""
 
 
@@ -351,6 +366,7 @@ class TestDatabazeKnih(unittest.TestCase):
         self.assertEqual(server.dbk_pick(DBK_HTML, "Levhart", "Nesbø"), B + "/knihy/levhart-888")
         self.assertEqual(server.dbk_pick(DBK_HTML, "Levhart", "Nesbo"), B + "/knihy/levhart-888")
         self.assertEqual(server.dbk_pick(DBK_HTML, "Netopýr", "Nesbø"), B + "/knihy/netopyr-harry-hole-1-999")
+        self.assertEqual(server.dbk_pick(DBK_HTML, "Zatmění", "Nesbø"), B + "/prehled-knihy/harry-hole-zatmeni-4242")
         self.assertIsNone(server.dbk_pick(DBK_HTML, "Krakatit", "Čapek"))      # autor nikde → hledání
         self.assertIsNone(server.dbk_pick(DBK_HTML, "Žízeň", "Nesbø"))          # název nesedí → hledání
         self.assertIsNone(server.dbk_pick("<a href='/x'>", "Netopýr", "Nesbø"))
