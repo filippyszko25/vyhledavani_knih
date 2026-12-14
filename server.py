@@ -527,7 +527,20 @@ def cover_lookup(title, author):
         return hit[1]
     url = None
     with _cover_sem:
-        for params in ({"title": title, "author": author}, {"q": f"{title} {author}"}):
+        if GOOGLE_KEY:  # české vydání z Google Books, když sedí název
+            sur = author.split()[-1] if author else ""
+            q = f'intitle:"{title.split(":")[0]}"' + (f' inauthor:"{sur}"' if sur else "")
+            try:
+                data = fetch_json("https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode(
+                    {"q": q, "maxResults": "10", "key": GOOGLE_KEY}), timeout=8)
+                for it in data.get("items") or []:
+                    g = google_to_book(it, {})
+                    if g and g.get("cover") and title_key(g["title"]) == title_key(title):
+                        url = g["cover"]
+                        break
+            except SourceError:
+                pass
+        for params in ([] if url else ({"title": title, "author": author}, {"q": f"{title} {author}"})):
             try:
                 data = fetch_json("https://openlibrary.org/search.json?" + urllib.parse.urlencode(
                     dict(params, limit="10", fields="cover_i,author_name")), timeout=8)

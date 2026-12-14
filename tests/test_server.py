@@ -392,6 +392,24 @@ class TestObalka(unittest.TestCase):
         server.cover_lookup("Bílá nemoc", "Karel Čapek")
         self.assertEqual(len(calls), 1)  # podruhé z paměti
 
+    def test_s_klicem_nejdriv_google(self):
+        k = server.GOOGLE_KEY
+        server.GOOGLE_KEY = "testovaci-klic"
+        calls = []
+
+        def fake(url, **kw):
+            calls.append(url)
+            return {"items": [{"id": "a", "volumeInfo": {"title": "Švábi jinak", "imageLinks": {"thumbnail": "http://g/x.jpg"}}},
+                              {"id": "b", "volumeInfo": {"title": "Švábi", "subtitle": "Harry Hole 2",
+                                                         "imageLinks": {"thumbnail": "http://g/svabi.jpg"}}}]}
+        server.fetch_json = fake
+        try:
+            self.assertIn("svabi", server.cover_lookup("Švábi", "Jo Nesbø"))
+        finally:
+            server.GOOGLE_KEY = k
+        self.assertEqual(len(calls), 1)
+        self.assertIn("googleapis", calls[0])
+
     def test_chyba_neni_v_pameti(self):
         def fake(url, **k):
             raise server.SourceError("refused")
